@@ -31,21 +31,42 @@ La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il
 
 I piani sono in un file SQLite nel volume Docker `business-plan_dati`. Dal riepilogo puoi scaricare una copia di ogni piano e ricaricarla.
 
+Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale copia tenere.
+
 ## Struttura
 
 | Percorso | Contenuto |
 |---|---|
-| `public/modello.js` | Calcolo economico: conto economico, cassa, scenari, fare o comprare |
-| `public/analisi.js` | Scenari, imprevisti presi uno alla volta, punti di rottura, peso delle leve |
-| `public/controlli.js` | Regole che segnalano punti deboli e mancanti |
-| `public/verifiche.js` | Le tre verifiche per proseguire: domanda, conti, critiche |
-| `public/dati.js` | Struttura del piano, suggerimenti pronti, esempio inventato |
-| `public/consulente.js` | Pannello del consulente e proposte da accettare |
-| `public/app.js` | Schermate ed eventi |
-| `server/` | Server Node.js, archivio SQLite, collegamento a Claude |
-| `test/` | Verifica che i conti coincidano con il foglio di calcolo |
+| `src/shared/schema/` | Struttura del piano: `sezioni.ts` definisce campi, tipi, etichette e valori iniziali; `migrazioni.ts` le versioni del formato salvato |
+| `src/shared/dominio/modello/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
+| `src/shared/dominio/` | Scenari e punti di rottura, regole (`regole/`), verifiche per proseguire, soglie |
+| `src/shared/contenuti/` | Suggerimenti pronti ed esempio inventato |
+| `src/web/` | Interfaccia: una vista per passo (`viste/`), componenti, stato, salvataggio, consulente |
+| `src/server/` | Server Node.js, archivio SQLite, collegamento a Claude |
+| `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
+| `test/e2e/` | Prove nel browser |
 
-Test, con Node.js 24: `npm test`.
+`shared` non dipende da `web` né da `server`, e non usa browser o rete.
+
+### Modifiche frequenti
+
+- **Un campo in un elenco**: aggiungilo in `sezioni.ts` e in `larghezze.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
+- **Una regola**: aggiungi un elemento in `dominio/regole/`, con un `id` che non cambierà più.
+- **Un cambio al formato salvato**, come rinominare un campo: aggiungi una migrazione in `migrazioni.ts`.
+
+## Sviluppo
+
+Serve Node.js 24.
+
+| Comando | Cosa fa |
+|---|---|
+| `npm run build`, poi `npm start` | Prepara l'interfaccia e avvia l'app su <http://localhost:8080> |
+| `npm run dev` | Interfaccia con aggiornamento immediato; richiede `npm start` in un altro terminale |
+| `npm test` | Test unitari |
+| `npm run test:e2e` | Test nel browser, con Chrome installato |
+| `npm run typecheck` e `npm run lint` | Controllo dei tipi e dello stile |
+
+`npm start` risponde solo da questo computer. Le variabili `INDIRIZZO` e `HOST_AMMESSI` cambiano dove ascolta e con quali nomi si può raggiungere.
 
 ## Prima di metterla in rete
 

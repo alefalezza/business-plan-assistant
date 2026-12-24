@@ -7,10 +7,26 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server/index.js",
-    "test": "node --test"
+    "dev": "vite",
+    "build": "vite build",
+    "start": "node src/server/index.ts",
+    "typecheck": "tsc",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0"
+    "@anthropic-ai/sdk": "^1.25.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "lit-html": "^3.3.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
