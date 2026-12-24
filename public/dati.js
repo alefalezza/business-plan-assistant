@@ -26,6 +26,12 @@ export const VENDE = [
   ['Servizio', 'Un servizio'],
   ['Mix', 'Prodotti e servizi insieme'],
 ];
+export const IVA = [
+  ['', 'Da scegliere'],
+  ['trim', 'Versamento ogni trimestre'],
+  ['mese', 'Versamento ogni mese'],
+  ['no', 'Non applico l’IVA, per esempio in regime forfettario'],
+];
 /** Che cosa sostiene un'affermazione del piano. */
 export const PROVA = [
   ['Ipotesi', 'Ipotesi: un’idea da verificare'],
@@ -43,7 +49,10 @@ export const ETICHETTE = {
   'f.cliente': 'Cliente tipo',
   'f.richiesta': 'La richiesta in una frase',
   'm.prova': 'Prova economica della domanda',
-  'm.soglia': 'Risultato minimo della prova',
+  'm.soglia': 'Risultato per proseguire',
+  'm.stop': 'Risultato per fermarsi',
+  'm.costo': 'Costo della prova (€)',
+  'm.sblocca': 'Spesa che la prova sblocca',
   'sc.piano': 'Cosa fai se si avvicina il worst case',
   'm.prove': 'Cosa hai imparato',
   'm.potenziali': 'Clienti potenziali',
@@ -56,6 +65,7 @@ export const ETICHETTE = {
   'eco.gfor': 'Giorni per pagare i fornitori',
   'eco.comm': 'Commissioni sulle vendite (%)',
   'eco.scorta': 'Scorta iniziale (€)',
+  'eco.ivaScorta': 'IVA sulla scorta (%)',
 };
 for (const s of ['worst', 'best'])
   for (const [k, l] of Object.entries({
@@ -149,12 +159,14 @@ export const SCH = {
   linee: [
     ['n', 'Prodotto o servizio', 't', 's4'],
     ['c', 'Tipo', o(['Prodotto', 'Servizio']), 's2'],
-    ['p', 'Prezzo unitario (€)', 'x', 's2 h'],
+    ['p', 'Prezzo senza IVA (€)', 'x', 's2 h'],
     ['cv', 'Costo variabile unitario (€)', 'x', 's2 h'],
     ['v', 'Unità nel primo mese di vendita', 'x', 's2 h'],
     ['g', 'Crescita al mese (%)', 'x', 's2 h'],
     ['max', 'Massimo di unità al mese', 'x', 's2 h'],
     ['h', 'Ore di lavoro per unità', 'x', 's2 h'],
+    ['iv', 'IVA sulle vendite (%)', 'x', 's3 h'],
+    ['iq', 'IVA sui costi variabili (%)', 'x', 's3 h'],
   ],
   mob: [
     ['n', 'Attività da fare o comprare', 't', 's6'],
@@ -175,12 +187,15 @@ export const SCH = {
     ['ba', 'Esterno: attivazione (€)', 'x', 's2 h'],
     ['bf', 'Esterno: canone al mese (€)', 'x', 's2 h'],
     ['bu', 'Esterno: costo per unità (€)', 'x', 's2 h'],
+    ['im', 'IVA su costi interni correnti (%)', 'x', 's3 h'],
+    ['ib', 'IVA su investimento e fornitore (%)', 'x', 's3 h'],
     ['q', 'Qualità, controllo, dipendenza dal fornitore', 'a', 's6'],
   ],
   fissi: [
     ['n', 'Spesa', 't', 's6'],
-    ['e', 'Importo al mese (€)', 'x', 's3 h'],
-    ['da', 'Dal mese', 'x', 's3 h'],
+    ['e', 'Importo al mese (€)', 'x', 's2 h'],
+    ['da', 'Dal mese', 'x', 's2 h'],
+    ['iva', 'IVA (%)', 'x', 's2 h'],
   ],
   pers: [
     ['n', 'Ruolo', 't', 's6'],
@@ -192,16 +207,22 @@ export const SCH = {
   ],
   inv: [
     ['n', 'Bene o spesa di avvio', 't', 's6'],
-    ['e', 'Importo (€)', 'x', 's2 h'],
-    ['da', 'Mese di acquisto', 'x', 's2 h'],
-    ['an', 'Anni di utilizzo', 'x', 's2 h'],
+    ['e', 'Importo (€)', 'x', 's3 h'],
+    ['iva', 'IVA (%)', 'x', 's3 h'],
+    ['da', 'Mese di acquisto', 'x', 's3 h'],
+    ['an', 'Anni di utilizzo', 'x', 's3 h'],
   ],
   hyp: [
     ['n', 'Affermazione da cui dipende il piano', 't', 's6'],
     ['e', 'Che cos’è oggi', PROVA, 's3 h'],
     ['f', 'Fonte: documento, calcolo, persona o link', 't', 's3'],
     ['q', 'Come la verifichi', 't', 's3'],
-    ['k', 'Risultato che la conferma', 't', 's3'],
+    ['k', 'Risultato per proseguire', 't', 's3'],
+    ['x', 'Risultato per fermarsi', 't', 's3'],
+    ['da', 'Scadenza della prova', 'd', 's3'],
+    ['co', 'Costo della prova (€)', 'x', 's2 h'],
+    ['sb', 'Spesa che sblocca', 't', 's2 h'],
+    ['se', 'Importo che sblocca (€)', 'x', 's2 h'],
     [
       'i',
       'Quanto è decisiva',
@@ -240,7 +261,20 @@ export const DEF = {
   risk: { n: '', c: RCAT[0], i: '3', p: '3', q: '', a: '', z: '' },
   comp: { n: '', c: 'Diretto', pr: '', f: '', d: '', q: '', z: '' },
   dec: { n: '', s: 'Da prendere', d: '', q: '', a: '', k: '' },
-  hyp: { n: '', e: 'Ipotesi', f: '', q: '', k: '', i: '2', s: 'Da verificare' },
+  hyp: {
+    n: '',
+    e: 'Ipotesi',
+    f: '',
+    q: '',
+    k: '',
+    x: '',
+    da: '',
+    co: null,
+    sb: '',
+    se: null,
+    i: '2',
+    s: 'Da verificare',
+  },
   crit: { n: '', c: 'Esperto del settore', e: 'Ipotesi', q: '' },
   mob: {
     n: '',
@@ -256,12 +290,14 @@ export const DEF = {
     ba: null,
     bf: null,
     bu: null,
+    im: 22,
+    ib: 22,
     q: '',
   },
-  linee: { n: '', c: 'Prodotto', p: null, cv: null, v: null, g: 0, max: null, h: null },
-  fissi: { n: '', e: null, da: 1 },
+  linee: { n: '', c: 'Prodotto', p: null, cv: null, v: null, g: 0, max: null, h: null, iv: 22, iq: 22 },
+  fissi: { n: '', e: null, da: 1, iva: 22 },
   pers: { n: '', q: 1, l: null, o: 38, da: 1, h: null },
-  inv: { n: '', e: null, da: 1, an: 5 },
+  inv: { n: '', e: null, da: 1, an: 5, iva: 22 },
 };
 /** Elenchi che stanno dentro il piano economico. */
 export const ECO = ['linee', 'fissi', 'pers', 'inv', 'mob'];
@@ -382,6 +418,10 @@ export const blank = () => ({
     interviste: null,
     prova: '',
     soglia: null,
+    stop: null,
+    costo: null,
+    entro: '',
+    sblocca: '',
     esito: null,
     paganti: null,
     prove: '',
@@ -420,6 +460,9 @@ export const blank = () => ({
     irap: 3.9,
     unica: 30,
     mtax: 6,
+    acc: 100,
+    iva: 'trim',
+    ivaScorta: 22,
     cap: null,
     fin: null,
     tasso: null,
@@ -430,11 +473,14 @@ export const blank = () => ({
   sc: {
     worst: { p: -5, v: -20, g: -30, cv: 10, f: 8, i: 15, d: 2, gg: 15 },
     best: { p: 3, v: 15, g: 20, cv: -4, f: -3, i: -5, d: 0, gg: 0 },
+    fermo: null, // cassa sotto la quale ti fermi
     piano: '',
   },
 });
 export const example = () => {
-  const p = blank();
+  const p = blank(),
+    prova = (a = ['', '', null, '', null]) => ({ x: a[0], da: a[1], co: a[2], sb: a[3], se: a[4] });
+  p.sc.fermo = 17000;
   return Object.assign(p, {
     id: 'esempio',
     esempio: true,
@@ -456,7 +502,7 @@ export const example = () => {
       richiesta:
         '40.000 € in cinque anni per avviamento e primi mesi, con 35.000 € di capitale mio già versato.',
     },
-    ob: { reddito: 1800, ore: 45, perdita: 45000 },
+    ob: { reddito: 1800, ore: 45, perdita: 65000 },
     m: {
       potenziali: 6500,
       freq: 4,
@@ -464,6 +510,10 @@ export const example = () => {
       interviste: 14,
       prova: 'Cassetta di prova a pagamento per un mese, proposta a 20 famiglie.',
       soglia: 5,
+      stop: 2,
+      costo: 250,
+      entro: '2026-11-30',
+      sblocca: 'Acquisto della cella frigorifera, 9.000 €',
       esito: 6,
       paganti: 6,
       prove: 'Sei famiglie pagano da un mese una cassetta di prova. Quattordici interviste fatte al mercato.',
@@ -582,6 +632,7 @@ export const example = () => {
         'In corso',
         'Ipotesi',
         'Sei famiglie in prova da un mese: ancora poche',
+        ['Più di 6 disdette su 30 in un mese', '2027-04-30', 400, 'Assunzione dell’addetto', 15000],
       ],
       [
         '27 € è un prezzo accettato per il formato famiglia',
@@ -591,6 +642,7 @@ export const example = () => {
         'Da verificare',
         'Stima',
         'Costo della cassetta più margine, confrontato con tre concorrenti',
+        ['Meno di 2 iscritti su 20', '2027-01-31', 300, '', null],
       ],
       [
         'Un corriere accetta 4 € a consegna la sera',
@@ -601,7 +653,7 @@ export const example = () => {
         'Fatto',
         'Preventivo scritto del corriere, novembre',
       ],
-    ].map((a) => ({ n: a[0], q: a[1], k: a[2], i: a[3], s: a[4], e: a[5], f: a[6] })),
+    ].map((a) => ({ n: a[0], q: a[1], k: a[2], i: a[3], s: a[4], e: a[5], f: a[6], ...prova(a[7]) })),
     crit: [
       {
         n: 'Perché non dovrebbero tornare al supermercato dopo un mese?',
@@ -624,26 +676,70 @@ export const example = () => {
     eco: {
       ...p.eco,
       linee: [
-        { n: 'Cassetta piccola', c: 'Prodotto', p: 17, cv: 8, v: 120, g: 10, max: 700, h: 0.08 },
-        { n: 'Cassetta famiglia', c: 'Prodotto', p: 27, cv: 13.5, v: 80, g: 10, max: 420, h: 0.08 },
-        { n: 'Cesti per aziende', c: 'Prodotto', p: 45, cv: 23, v: 15, g: 8, max: 80, h: 0.2 },
-        { n: 'Consulenza orto aziendale', c: 'Servizio', p: 180, cv: 10, v: 2, g: 8, max: 15, h: 3 },
+        {
+          n: 'Cassetta piccola',
+          c: 'Prodotto',
+          p: 17,
+          cv: 8,
+          v: 120,
+          g: 10,
+          max: 700,
+          h: 0.08,
+          iv: 4,
+          iq: 4,
+        },
+        {
+          n: 'Cassetta famiglia',
+          c: 'Prodotto',
+          p: 27,
+          cv: 13.5,
+          v: 80,
+          g: 10,
+          max: 420,
+          h: 0.08,
+          iv: 4,
+          iq: 4,
+        },
+        {
+          n: 'Cesti per aziende',
+          c: 'Prodotto',
+          p: 45,
+          cv: 23,
+          v: 15,
+          g: 8,
+          max: 80,
+          h: 0.2,
+          iv: 10,
+          iq: 10,
+        },
+        {
+          n: 'Consulenza orto aziendale',
+          c: 'Servizio',
+          p: 180,
+          cv: 10,
+          v: 2,
+          g: 8,
+          max: 15,
+          h: 3,
+          iv: 22,
+          iq: 22,
+        },
       ],
       fissi: [
-        { n: 'Magazzino e utenze', e: 900, da: 1 },
-        { n: 'Affitto attrezzature', e: 350, da: 2 },
-        { n: 'Marketing', e: 500, da: 2 },
-        { n: 'Assicurazioni', e: 120, da: 1 },
-        { n: 'Varie', e: 120, da: 1 },
+        { n: 'Magazzino e utenze', e: 900, da: 1, iva: 22 },
+        { n: 'Affitto attrezzature', e: 350, da: 2, iva: 22 },
+        { n: 'Marketing', e: 500, da: 2, iva: 22 },
+        { n: 'Assicurazioni', e: 120, da: 1, iva: 0 },
+        { n: 'Varie', e: 120, da: 1, iva: 22 },
       ],
       pers: [
         { n: 'Titolare', q: 1, l: 18000, o: 24, da: 1, h: 120 },
         { n: 'Addetto alla preparazione, mezza giornata', q: 0.5, l: 22000, o: 38, da: 9, h: 80 },
       ],
       inv: [
-        { n: 'Cella frigorifera', e: 9000, da: 2, an: 8 },
-        { n: 'Banchi e attrezzature', e: 3500, da: 2, an: 5 },
-        { n: 'Pratiche di avvio', e: 2500, da: 1, an: 5 },
+        { n: 'Cella frigorifera', e: 9000, da: 2, an: 8, iva: 22 },
+        { n: 'Banchi e attrezzature', e: 3500, da: 2, an: 5, iva: 22 },
+        { n: 'Pratiche di avvio', e: 2500, da: 1, an: 5, iva: 22 },
       ],
       mob: [
         {
@@ -660,6 +756,8 @@ export const example = () => {
           ba: 300,
           bf: 0,
           bu: 4,
+          im: 6,
+          ib: 22,
           q: 'Il corriere costa meno all’inizio, ma non cura il rapporto con il cliente.',
         },
         {
@@ -700,6 +798,7 @@ export const example = () => {
       gcli: 10,
       gfor: 30,
       scorta: 800,
+      ivaScorta: 4,
       cap: 35000,
       fin: 40000,
       tasso: 6.5,
@@ -709,6 +808,8 @@ export const example = () => {
     },
   });
 };
+/** Data AAAA-MM-GG, oppure vuota. */
+export const giorno = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) ? v : '');
 /* Rende sicuro qualunque piano caricato da file o archivio */
 export const norm = (x) => {
   const b = blank(),
@@ -730,6 +831,8 @@ export const norm = (x) => {
     if ('n' in b.ver[k]) b.ver[k].n = q(v?.n);
   }
   b.sc.piano = t(x.sc?.piano);
+  b.sc.fermo = q(x.sc?.fermo);
+  b.m.entro = giorno(b.m.entro);
   for (const k of Object.keys(x.ia && typeof x.ia == 'object' ? x.ia : {}).slice(0, 100))
     if (Object.hasOwn(ETICHETTE, k)) b.ia[k] = true;
   for (const k of Object.keys(SCH)) {
@@ -737,10 +840,12 @@ export const norm = (x) => {
     if (Array.isArray(a)) (ECO.includes(k) ? b.eco : b)[k] = a.slice(0, 100).map((r) => clean(k, r));
   }
   for (const k in b.eco)
-    if (!ECO.includes(k) && !['data', 'regime', 'stag'].includes(k) && x.eco && k in x.eco)
+    if (!ECO.includes(k) && !['data', 'regime', 'iva', 'stag'].includes(k) && x.eco && k in x.eco)
       b.eco[k] = q(x.eco[k]);
   if (/^\d{4}-\d{2}$/.test(x.eco?.data || '')) b.eco.data = x.eco.data;
   if (x.eco?.regime == 'unica') b.eco.regime = 'unica';
+  // Un piano salvato prima dell'IVA resta senza finché la persona non sceglie il regime.
+  if (x.eco) b.eco.iva = IVA.some(([v]) => v == x.eco.iva) ? x.eco.iva : '';
   if (Array.isArray(x.eco?.stag)) b.eco.stag = b.eco.stag.map((d, i) => q(x.eco.stag[i]) ?? d);
   for (const s of ['worst', 'best'])
     for (const k in b.sc[s]) if (x.sc?.[s] && k in x.sc[s]) b.sc[s][k] = q(x.sc[s][k]);
@@ -764,7 +869,7 @@ export const clean = (k, r) => {
     const v = String(r?.[c] ?? '').slice(0, 4000);
     if (Array.isArray(ty)) {
       if (ty.some((z) => z[0] === v)) d[c] = v;
-    } else d[c] = v;
+    } else d[c] = ty == 'd' ? giorno(v) : v;
   }
   if (r?.ia === true) d.ia = true; // proposta dall'IA e non ancora verificata
   return d;

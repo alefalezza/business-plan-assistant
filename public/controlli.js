@@ -1,7 +1,8 @@
 /* Regole di validazione. Ogni riga: passo, condizione superata, 1 = critico, titolo, cosa fare. */
 import { CAT, SCH, elenco } from './dati.js';
-import { eur, n1, num, has } from './formati.js';
-import { meseLimite, verifiche } from './verifiche.js';
+import { eur, n1, num, has, segno } from './formati.js';
+import { imprevistiFatali, meseLimite, uscita, verifiche } from './verifiche.js';
+const oggi = () => new Date().toLocaleDateString('sv'); // AAAA-MM-GG, ora locale
 /** Voci e campi proposti dall'IA che la persona non ha ancora verificato: [elenco, indice] o [percorso]. */
 export const daVerificare = (P) => [
   ...Object.keys(SCH).flatMap((k) => elenco(P, k).flatMap((x, i) => (x.ia ? [[k, i]] : []))),
@@ -12,8 +13,7 @@ export const controlli = (P, R) => {
   const c = [],
     a = (s, ok, g, t, d) => c.push({ s, ok: !!ok, g, t, d }),
     { f, m, eco } = P,
-    B = R.base,
-    W = R.worst;
+    B = R.base;
   a('idea', has(f.idea), 1, 'Idea non descritta', 'Spiegala in una frase: cosa offri, a chi, dove.');
   a(
     'idea',
@@ -114,7 +114,30 @@ export const controlli = (P, R) => {
     !(m.soglia > 0) || m.esito === null || m.esito >= m.soglia,
     1,
     'La prova non ha raggiunto la soglia',
-    'Non abbassare la soglia adesso: cambia cliente, offerta o prezzo e riprova.',
+    m.stop !== null && m.esito <= m.stop
+      ? 'Hai raggiunto la soglia per fermarti che avevi fissato: non spendere altro su questa versione dell’idea.'
+      : 'Non abbassare la soglia adesso: cambia cliente, offerta o prezzo e riprova.',
+  );
+  const pm = [
+    [m.stop === null, 'risultato per fermarsi'],
+    [m.costo === null, 'costo'],
+    [!m.entro, 'scadenza'],
+    [!m.sblocca.trim(), 'spesa che sblocca'],
+  ].filter(([x]) => x);
+  a('mercato', !pm.length, 0, 'Prova della domanda incompleta', `Manca: ${pm.map(([, t]) => t).join(', ')}.`);
+  a(
+    'mercato',
+    m.stop === null || !(m.soglia > 0) || m.stop < m.soglia,
+    1,
+    'Soglie della prova invertite',
+    'Il risultato per fermarsi deve essere più basso di quello per proseguire.',
+  );
+  a(
+    'mercato',
+    !m.entro || m.entro >= oggi() || m.esito !== null,
+    0,
+    'Prova della domanda scaduta',
+    'Inserisci il risultato ottenuto, oppure decidi perché serve altro tempo.',
   );
   if (R.ok && num(m.potenziali) && num(m.freq)) {
     const q = (B.picco / m.freq / m.potenziali) * 100;
@@ -199,6 +222,20 @@ export const controlli = (P, R) => {
   );
   a('economico', R.ok, 1, 'Mancano prezzo o volumi', 'Compila almeno una linea di ricavo.');
   if (R.ok) {
+    a(
+      'economico',
+      eco.iva,
+      1,
+      'IVA da scegliere',
+      'Questo piano è nato prima del calcolo dell’IVA: finché non scegli il regime, la cassa non la considera. Gli acconti delle imposte sono già inclusi dal secondo anno.',
+    );
+    a(
+      'economico',
+      !eco.iva || eco.iva == 'no' || B.creditoIva < 5000 || B.righe[35].posizioneIva > -5000,
+      0,
+      'Credito IVA che non rientra',
+      `Dopo 36 mesi hai ancora ${eur(-B.righe[35].posizioneIva)} di IVA a credito. Chiedi al commercialista se puoi compensarla o chiederne il rimborso.`,
+    );
     const tipi = new Set(eco.linee.filter((l) => num(l.p) > 0).map((l) => l.c)),
       detto = f.vende == 'Mix' ? ['Prodotto', 'Servizio'] : [f.vende];
     a(
@@ -296,43 +333,24 @@ export const controlli = (P, R) => {
         `Il tuo prezzo più basso è ${n1.format(mp)} €, il loro ${n1.format(m.prezzoConc)} €. Serve una differenza che lo giustifichi.`,
       );
     }
+    const fatali = imprevistiFatali(R),
+      stop = uscita(P, R);
     a(
       'scenari',
-      W.min >= 0,
+      !fatali.length,
       1,
-      'Il worst case resta senza cassa',
-      `Servono ${eur(W.manca)} in più, oppure un piano di riduzione dei costi.`,
+      'Basta un solo imprevisto a finire la cassa',
+      `${fatali.map((x) => `${x.nome} (${segno(x.valore)}${x.unita}): cassa sotto zero al mese ${x.neg}`).join('. ')}. Aumenta la riserva o riduci il rischio.`,
     );
-    a(
-      'scenari',
-      W.utile,
-      0,
-      'Nel worst case non c’è utile',
-      'Decidi prima in quale mese ti fermi o cambi rotta.',
-    );
+    a('scenari', stop.ok, 1, 'Manca una soglia utile per fermarsi', stop.testo);
   }
-  const limite = meseLimite(P, R),
-    limiteBase = meseLimite(P, R, 'base');
+  const limiteBase = meseLimite(P, R, 'base');
   a(
     'scenari',
     !limiteBase,
     1,
     'Anche nel caso base superi la perdita massima',
     `Succede al mese ${limiteBase}. Riduci investimenti, prestito o spese iniziali, oppure rivedi il limite.`,
-  );
-  a(
-    'scenari',
-    !limite,
-    1,
-    'Nel worst case superi la perdita massima',
-    `Succede al mese ${limite}. Decidi prima di quel mese se ridurre i costi o fermarti.`,
-  );
-  a(
-    'scenari',
-    !R.ok || (W.min >= 0 && !limite) || has(P.sc.piano, 30),
-    1,
-    'Manca il piano per il worst case',
-    'Scrivi cosa taglieresti, cosa rinvieresti e quando ti fermeresti.',
   );
   const de = P.dec.filter((x) => x.n.trim()),
     dp = de.filter((x) => x.s != 'Presa'),
@@ -363,6 +381,26 @@ export const controlli = (P, R) => {
     'Ipotesi senza prova o senza soglia',
     'Per ognuna scrivi come la verifichi e il risultato atteso.',
   );
+  const aperte = hy.filter((x) => x.s == 'Da verificare' || x.s == 'In corso'),
+    hi = aperte.filter(
+      (x) => x.i == '3' && !(x.x.trim() && x.co !== null && x.da && (x.sb.trim() || x.se !== null)),
+    ),
+    ht = aperte.filter((x) => x.da && x.da < oggi());
+  a(
+    'validazione',
+    !hi.length,
+    0,
+    'Prove decisive incomplete',
+    hi.map((x) => x.n).join(', ') +
+      '. Servono risultato per fermarsi, costo, scadenza e spesa che la prova sblocca.',
+  );
+  a(
+    'validazione',
+    !ht.length,
+    0,
+    'Prove scadute',
+    ht.map((x) => x.n).join(', ') + '. Chiudile o riprogrammale.',
+  );
   a(
     'validazione',
     hy.length && !hk.length,
@@ -375,7 +413,8 @@ export const controlli = (P, R) => {
     !hs.length,
     1,
     'Ipotesi smentita',
-    hs.map((x) => x.n).join(', ') + '. Aggiorna il piano di conseguenza.',
+    hs.map((x) => x.n + (x.sb.trim() ? ` (non spendere per: ${x.sb.trim()})` : '')).join(', ') +
+      '. Aggiorna il piano di conseguenza.',
   );
   const hf = hy.filter((x) => (x.e != 'Ipotesi' || x.s == 'Confermata') && !x.f.trim()),
     hc = hy.filter((x) => x.e == 'Fatto' && x.s != 'Confermata'),

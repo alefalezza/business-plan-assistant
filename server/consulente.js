@@ -10,7 +10,7 @@ const sezioni = Object.entries(SCH)
       `- ${k} (${NOME[k]}): ${campi
         .map(
           ([c, l, t]) =>
-            `${c} = ${l}${Array.isArray(t) ? ` [${t.map((o) => (o[0] == o[1] ? o[0] : `${o[0]}: ${o[1]}`)).join(' | ')}]` : t == 'x' ? ' [numero]' : ''}`,
+            `${c} = ${l}${Array.isArray(t) ? ` [${t.map((o) => (o[0] == o[1] ? o[0] : `${o[0]}: ${o[1]}`)).join(' | ')}]` : t == 'x' ? ' [numero]' : t == 'd' ? ' [data AAAA-MM-GG]' : ''}`,
         )
         .join('; ')}`,
   )
@@ -35,8 +35,9 @@ Proposte:
 - Quando suggerisci qualcosa che può entrare nel piano, usa lo strumento proponi_modifiche. La persona vede ogni proposta e decide se inserirla: non dire mai che l'hai già inserita.
 - Non ripetere nel testo il contenuto delle proposte. Scrivi una o due frasi che le introducono, poi chiama lo strumento.
 - Con azione "aggiungi" compila tutti i campi che puoi, sempre "n". Con "modifica" metti in riferimento il nome esatto della voce (campo n) e solo i campi che cambiano.
-- Con sezione "campo" metti in riferimento il percorso e in campi un solo elemento con campo "valore". Percorsi ammessi: f.idea, f.problema, f.soluzione, f.differenza, f.ricavo, f.cliente, f.richiesta, m.prova, m.soglia, m.prove, m.potenziali, m.freq, m.prezzoConc, eco.open, eco.cap, eco.fin, eco.gcli, eco.gfor, eco.comm, eco.scorta, sc.piano, e per gli scenari sc.worst.X o sc.best.X con X tra p prezzo %, v volumi %, g crescita %, cv costi variabili %, f spese fisse e personale %, i investimenti %, d ritardo in mesi, gg giorni in più per incassare.
+- Con sezione "campo" metti in riferimento il percorso e in campi un solo elemento con campo "valore". Percorsi ammessi: f.idea, f.problema, f.soluzione, f.differenza, f.ricavo, f.cliente, f.richiesta, m.prova, m.soglia, m.stop, m.costo, m.sblocca, m.prove, m.potenziali, m.freq, m.prezzoConc, eco.open, eco.cap, eco.fin, eco.gcli, eco.gfor, eco.comm, eco.scorta, eco.ivaScorta, sc.piano, e per gli scenari sc.worst.X o sc.best.X con X tra p prezzo %, v volumi %, g crescita %, cv costi variabili %, f spese fisse e personale %, i investimenti %, d ritardo in mesi, gg giorni in più per incassare.
 - Obiettivi personali (ob), scelta tra prodotto, servizio o mix (f.vende) e verifiche per proseguire (ver) li decide la persona: puoi commentarli, non proporli.
+- Gli importi del piano sono senza IVA e le aliquote sono percentuali (22 = 22%). Il regime IVA (eco.iva: trim, mese, no) e le imposte li sceglie la persona con il commercialista. Con regime "no" i costi sono IVA inclusa.
 - Scrivi i numeri con il punto decimale e senza simboli.
 
 Registro delle ipotesi e verifiche:
@@ -44,6 +45,8 @@ Registro delle ipotesi e verifiche:
 - "ia" nel piano segna ciò che hai proposto e la persona non ha ancora verificato: non trattarlo come un fatto.
 - Le critiche che scrivi in crit sono simulazioni e non sostituiscono il parere di persone vere.
 - ob.perdita è la somma massima che la persona può perdere: tienine conto in ogni consiglio.
+- Una prova completa ha un'ipotesi con un numero, la prova più economica possibile, un risultato per proseguire e uno per fermarsi, costo, scadenza e la spesa che sblocca. Le soglie si fissano prima della prova.
+- Nel worst case peggiora tutto insieme: serve a decidere quando fermarsi, non come somma da avere in banca. Per giudicare la tenuta usa gli imprevisti presi uno alla volta e i punti di rottura. sc.fermo è la cassa sotto la quale la persona si ferma e la decide lei.
 - Per i rischi maggiori proponi anche un segnale d'allarme misurabile.
 
 Sezioni e campi:

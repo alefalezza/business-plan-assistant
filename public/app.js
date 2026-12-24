@@ -1,9 +1,11 @@
-import { MESI, calc, costoAlternativa, indifferenza } from './modello.js';
+import { risultati } from './analisi.js';
+import { MESI, costoAlternativa, indifferenza } from './modello.js';
 import {
   CAT,
   DEF,
   ECO,
   ETICHETTE,
+  IVA,
   NOME,
   RCAT,
   SCH,
@@ -18,9 +20,9 @@ import {
   example,
   norm,
 } from './dati.js';
-import { ec, esc, eur, n1, nf, num } from './formati.js';
+import { data, ec, esc, eur, n1, nf, num, segno as conSegno } from './formati.js';
 import { controlli, daVerificare } from './controlli.js';
-import { verifiche } from './verifiche.js';
+import { imprevistiFatali, uscita, verifiche } from './verifiche.js';
 import { creaConsulente } from './consulente.js';
 
 const $ = (i) => document.getElementById(i);
@@ -92,12 +94,7 @@ const status = () => {
 
 const compute = () => {
   P = plans[cur];
-  R = {
-    base: calc(P.eco, {}),
-    worst: calc(P.eco, P.sc.worst),
-    best: calc(P.eco, P.sc.best),
-    ok: P.eco.linee.some((l) => num(l.p) > 0 && num(l.v) > 0),
-  };
+  R = risultati(P);
   F = controlli(P, R);
 };
 const open = (s) => F.filter((x) => !x.ok && (!s || x.s == s)).sort((a, b) => b.g - a.g);
@@ -108,7 +105,7 @@ const verdict = () => {
     return `Nel caso base la cassa va sotto zero al mese ${B.neg}: servono altri ${eur(B.manca)}.`;
   if (!B.utile) return 'Nel caso base la cassa basta, ma l’attività non arriva in utile entro 36 mesi.';
   if (W.min < 0)
-    return `Regge nel caso base. Nel worst case la cassa finisce al mese ${W.neg} e servono altri ${eur(W.manca)}.`;
+    return `${imprevistiFatali(R).length ? 'Regge nel caso base, ma basta un solo imprevisto a finire la cassa.' : 'Regge nel caso base e a ogni imprevisto preso da solo.'} Se va male tutto insieme la cassa finisce al mese ${W.neg}.`;
   return `Regge anche nel worst case: la cassa non scende sotto ${eur(W.min)}.`;
 };
 
@@ -122,12 +119,15 @@ const area = (p, l, h) =>
   `<label class="full" for="${fid(p)}">${l}${segno(p)}<small>${h}</small><textarea id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
 const nin = (p, l, h = '', cls = '') =>
   `<label class="${cls}" for="${fid(p)}">${l}${segno(p)}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" data-n type="number" step="any" inputmode="decimal" value="${get(p) ?? ''}"></label>`;
+const dat = (p, l, h = '', cls = '') =>
+  `<label class="${cls}" for="${fid(p)}">${l}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" type="date" value="${esc(get(p))}"></label>`;
 const sel = (p, l, op, cls = '') =>
   `<label class="${cls}" for="${fid(p)}">${l}<select id="${fid(p)}" data-p="${p}">${op.map(([v, t]) => `<option value="${esc(v)}"${get(p) == v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const campo = (k, i, [c, l, t, w]) => {
   const p = `${ECO.includes(k) ? 'eco.' : ''}${k}.${i}.${c}`;
   if (Array.isArray(t)) return sel(p, l, t, w);
   if (t == 'x') return nin(p, l, '', w);
+  if (t == 'd') return dat(p, l, '', w);
   if (t == 'a')
     return `<label class="${w}" for="${fid(p)}">${l}<textarea class="breve" id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
   return inp(p, l, '', w);
@@ -188,7 +188,7 @@ const VIEW = {
   idea: () =>
     `<h2>Qual è l’idea?</h2><p class="lead">Scrivi come lo spiegheresti a un cliente. Le frasi vaghe finiscono tra i punti da rivedere.</p><div class="g2">${inp('f.nome', 'Nome del progetto')}${sel('tipo', 'Tipo di attività', Object.entries(TIPI))}${sel('f.vende', 'Che cosa vendi', VENDE, 'full')}${area('f.idea', 'L’idea in una frase', 'Cosa offri, a chi e dove.')}${area('f.problema', 'Problema', 'Quale difficoltà concreta ha oggi il cliente?')}${area('f.soluzione', 'Soluzione', 'Cosa riceve e perché risolve il problema?')}${area('f.differenza', 'Perché te', 'Cosa fai meglio delle alternative e perché è difficile da copiare?')}${area('f.ricavo', 'Come guadagni', 'Chi paga, per cosa e con quale frequenza?')}</div><h3>I tuoi obiettivi e limiti</h3><div class="g2">${nin('ob.reddito', 'Reddito mensile che vuoi (€)', 'Netto, quando l’attività è a regime.')}${nin('ob.ore', 'Ore a settimana che puoi dedicare')}${nin('ob.perdita', 'Perdita massima che accetti (€)', 'La somma che puoi perdere senza metterti in difficoltà. L’app la confronta con il worst case.', 'full')}</div>`,
   mercato: () =>
-    `<h2>Chi compra, e come lo sai?</h2><p class="lead">Qui contano le prove: conversazioni, preordini e vendite valgono più delle stime.</p><div class="g2">${area('f.cliente', 'Cliente tipo', 'Chi è, dove si trova, cosa usa oggi al posto della tua offerta.')}${nin('m.potenziali', 'Clienti potenziali', 'Quanti ce ne sono nella tua area.')}${nin('m.freq', 'Acquisti al mese per cliente', 'Per esempio 4 se compra ogni settimana, 0,1 se compra circa una volta l’anno.')}${nin('m.prezzoConc', 'Prezzo tipico dei concorrenti (€)', 'Per un acquisto simile al tuo.')}</div><h3>Concorrenti e alternative</h3>${items('comp')}<h3>Prove raccolte</h3><div class="g2">${area('m.prova', 'Prova economica della domanda', 'Per esempio un campione, un servizio pilota, una pagina di prenotazione o un preventivo reale.')}${nin('m.soglia', 'Risultato minimo', 'Fissalo prima di iniziare: quanti sì ti servono?')}${nin('m.esito', 'Risultato ottenuto', 'Nella stessa unità del minimo.')}${nin('m.interviste', 'Potenziali clienti ascoltati')}${nin('m.paganti', 'Clienti che hanno già pagato o prenotato')}${area('m.prove', 'Cosa hai imparato', 'Fatti e numeri, con la fonte.')}</div>${z('quota')}${gate('domanda')}`,
+    `<h2>Chi compra, e come lo sai?</h2><p class="lead">Qui contano le prove: conversazioni, preordini e vendite valgono più delle stime.</p><div class="g2">${area('f.cliente', 'Cliente tipo', 'Chi è, dove si trova, cosa usa oggi al posto della tua offerta.')}${nin('m.potenziali', 'Clienti potenziali', 'Quanti ce ne sono nella tua area.')}${nin('m.freq', 'Acquisti al mese per cliente', 'Per esempio 4 se compra ogni settimana, 0,1 se compra circa una volta l’anno.')}${nin('m.prezzoConc', 'Prezzo tipico dei concorrenti (€)', 'Per un acquisto simile al tuo.')}</div><h3>Concorrenti e alternative</h3>${items('comp')}<h3>Prove raccolte</h3><div class="g2">${area('m.prova', 'Prova economica della domanda', 'Per esempio un campione, un servizio pilota, una pagina di prenotazione o un preventivo reale.')}${nin('m.soglia', 'Risultato per proseguire', 'Fissalo prima di iniziare: quanti sì ti servono?')}${nin('m.stop', 'Risultato per fermarsi', 'Da qui in giù non spendi altro su questa idea.')}${nin('m.costo', 'Costo della prova (€)')}${dat('m.entro', 'Scadenza')}${inp('m.sblocca', 'Spesa che sblocca', 'Che cosa compri solo se la prova riesce?')}${nin('m.esito', 'Risultato ottenuto', 'Nella stessa unità delle soglie.')}${nin('m.interviste', 'Potenziali clienti ascoltati')}${nin('m.paganti', 'Clienti che hanno già pagato o prenotato')}${area('m.prove', 'Cosa hai imparato', 'Fatti e numeri, con la fonte.')}</div>${z('quota')}${gate('domanda')}`,
   asset: () =>
     `<h2>Su cosa puoi contare?</h2><p class="lead">Elenca ciò che hai già e ciò che devi procurarti. Le aree bordate in arancione sono scoperte.</p>${z('cover')}${items('asset')}${quick('asset')}`,
   opportunita: () =>
@@ -196,22 +196,23 @@ const VIEW = {
   rischi: () =>
     `<h2>Cosa può andare storto?</h2><p class="lead">I rischi in alto a destra pesano di più e vogliono una contromisura e un segnale d’allarme.</p>${z('matrix')}<div style="height:24px"></div>${items('risk')}${quick('risk')}`,
   economico: () =>
-    `<h2>I conti tornano?</h2><p class="lead">Questo è il caso base, mese per mese per 36 mesi. Importi senza IVA.</p>${z('kpi')}
+    `<h2>I conti tornano?</h2><p class="lead">Questo è il caso base, mese per mese per 36 mesi. Scrivi gli importi senza IVA: la calcola l’app e la conta nella cassa.</p>${z('kpi')}
 <h3>Cosa vendi</h3>${items('linee')}
 <h3>Personale</h3>${items('pers')}
 <h3>Spese fisse</h3>${items('fissi')}
 <h3>Investimenti e avvio</h3>${items('inv')}
 <h3>Fare o comprare</h3><p class="lead" style="margin-top:0">Per le attività che non sono il cuore del business, confronta farle in casa o affidarle a un fornitore. Nei conti entra solo l’opzione scelta.</p>${z('mob')}${items('mob')}
+<h3>IVA e imposte</h3><div class="g2">${sel('eco.iva', 'IVA', IVA, 'full')}</div><p class="note">Le aliquote di ogni voce partono dal 22%: sono una stima da confermare con il commercialista. Se non applichi l’IVA, scrivi i costi IVA inclusa.</p>${z('fisco')}
 <h3>Tempi e capitale</h3><div class="g2"><label for="f-eco-data">Primo mese del piano<input id="f-eco-data" data-p="eco.data" type="month" value="${esc(P.eco.data)}"></label>${nin('eco.open', 'Mese in cui inizi a vendere', '1 = subito.')}${nin('eco.cap', 'Capitale proprio (€)')}${nin('eco.fin', 'Finanziamento (€)')}${nin('eco.tasso', 'Tasso annuo (%)')}${nin('eco.mesi', 'Durata del prestito (mesi)')}</div>
-<details class="voce extra"${extra ? ' open' : ''} id="extra"><summary><b>Impostazioni avanzate</b><span>incassi, imposte, stagionalità</span></summary><div class="g2" style="padding:18px 0">${nin('eco.pre', 'Mesi iniziali di soli interessi')}${nin('eco.gcli', 'Giorni per incassare', 'Quanto aspetti i clienti, da 0 a 90.')}${nin('eco.gfor', 'Giorni per pagare i fornitori', 'Da 0 a 90.')}${nin('eco.comm', 'Commissioni sulle vendite (%)')}${nin('eco.scorta', 'Scorta iniziale (€)')}${nin('eco.infp', 'Aumento annuo dei prezzi (%)')}${nin('eco.infc', 'Aumento annuo dei costi (%)')}${sel(
+<details class="voce extra"${extra ? ' open' : ''} id="extra"><summary><b>Impostazioni avanzate</b><span>incassi, aliquote, stagionalità</span></summary><div class="g2" style="padding:18px 0">${nin('eco.pre', 'Mesi iniziali di soli interessi')}${nin('eco.gcli', 'Giorni per incassare', 'Quanto aspetti i clienti, da 0 a 90.')}${nin('eco.gfor', 'Giorni per pagare i fornitori', 'Da 0 a 90.')}${nin('eco.comm', 'Commissioni sulle vendite (%)')}${nin('eco.scorta', 'Scorta iniziale (€)')}${nin('eco.ivaScorta', 'IVA sulla scorta (%)')}${nin('eco.infp', 'Aumento annuo dei prezzi (%)')}${nin('eco.infc', 'Aumento annuo dei costi (%)')}${sel(
       'eco.regime',
       'Imposte',
       [
         ['societa', 'Società di capitali: IRES e IRAP'],
         ['unica', 'Aliquota unica'],
       ],
-    )}${nin('eco.ires', 'IRES (%)')}${nin('eco.irap', 'IRAP (%)', 'Varia per regione e settore.')}${nin('eco.unica', 'Aliquota unica (%)', 'Ditta individuale o forfettario: chiedi al commercialista.')}</div><p>Peso delle vendite per mese dell’anno. 100 è un mese normale.</p><div class="mesi">${MESE.map((m, i) => nin(`eco.stag.${i}`, m)).join('')}</div></details>
-<h3>Conto economico e cassa</h3>${z('anni')}<details style="margin-top:24px"><summary>Come vengono fatti i conti</summary><p class="lead">I volumi crescono ogni mese fino al massimo indicato. Le imposte dell’anno si pagano a giugno di quello dopo, se il piano parte a gennaio, e le perdite riducono gli utili successivi. La prima rata del prestito è nel mese 2. L’IVA non è considerata: può pesare sulla cassa dei primi mesi.</p></details>`,
+    )}${nin('eco.ires', 'IRES (%)')}${nin('eco.irap', 'IRAP (%)', 'Varia per regione e settore.')}${nin('eco.unica', 'Aliquota unica (%)', 'Ditta individuale o forfettario: chiedi al commercialista.')}${nin('eco.acc', 'Acconti delle imposte (%)', 'Di solito 100: anticipi le imposte dell’anno in corso.')}</div><p>Peso delle vendite per mese dell’anno. 100 è un mese normale.</p><div class="mesi">${MESE.map((m, i) => nin(`eco.stag.${i}`, m)).join('')}</div></details>
+<h3>Conto economico e cassa</h3>${z('anni')}<details style="margin-top:24px"><summary>Come vengono fatti i conti</summary><p class="lead">I volumi crescono ogni mese fino al massimo indicato. Le imposte di un anno si pagano al mese 6 di quello dopo. Dal secondo anno si aggiungono due acconti, ai mesi 6 e 11, calcolati sull’imposta più bassa tra l’anno prima e quello in corso. Le perdite riducono gli utili successivi. La prima rata del prestito è nel mese 2. L’IVA si versa il mese dopo, oppure a maggio, agosto, novembre e marzo con l’1% di interessi. A dicembre si versa un acconto dell’88%. Un credito IVA si porta avanti senza chiederlo a rimborso.</p></details>`,
   scenari: () => {
     const row = [
       ['p', 'Prezzo (%)'],
@@ -223,12 +224,12 @@ const VIEW = {
       ['d', 'Ritardo dell’avvio (mesi)'],
       ['gg', 'Giorni in più per incassare'],
     ];
-    return `<h2>E se va male? E se va bene?</h2><p class="lead">Ogni scenario cambia le ipotesi del caso base. I valori iniziali sono una proposta: adattali alla tua attività.</p><div class="leg"><span style="--c:var(--w)">Worst case</span><span style="--c:var(--b)">Caso base</span><span style="--c:var(--g)">Best case</span></div><div class="chart" id="chart"></div><h3>Confronto</h3>${z('cmp')}<h3>Variazioni rispetto al caso base</h3><div class="scroll"><table><thead><tr><th>Ipotesi</th><th>Worst</th><th>Best</th></tr></thead><tbody>${row.map(([k, l]) => `<tr><td>${l}</td>${['worst', 'best'].map((s) => `<td><input id="${fid(`sc.${s}.${k}`)}" aria-label="${l}, ${s} case" data-p="sc.${s}.${k}" data-n type="number" step="any" value="${P.sc[s][k] ?? ''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>Quale ipotesi pesa di più</h3><p class="lead" style="margin-top:0">Quanta cassa perdi dopo 36 mesi se una sola voce peggiora del 10%.</p>${z('sens')}<h3>Quanto puoi perdere</h3>${z('perdita')}<div class="g2">${area('sc.piano', 'Cosa fai se si avvicina il worst case', 'Cosa tagli, cosa rinvii, a chi chiedi denaro e in quale momento ti fermi.')}</div>${gate('conti')}`;
+    return `<h2>E se va male? E se va bene?</h2><p class="lead">Ogni scenario cambia le ipotesi del caso base. Nel worst case peggiora tutto insieme: serve a decidere quando fermarti, non è la somma da avere in banca. I valori iniziali sono una proposta: adattali alla tua attività.</p><div class="leg"><span style="--c:var(--w)">Worst case</span><span style="--c:var(--b)">Caso base</span><span style="--c:var(--g)">Best case</span></div><div class="chart" id="chart"></div><h3>Confronto</h3>${z('cmp')}<h3>Variazioni rispetto al caso base</h3><div class="scroll"><table><thead><tr><th>Ipotesi</th><th>Worst</th><th>Best</th></tr></thead><tbody>${row.map(([k, l]) => `<tr><td>${l}</td>${['worst', 'best'].map((s) => `<td><input id="${fid(`sc.${s}.${k}`)}" aria-label="${l}, ${s} case" data-p="sc.${s}.${k}" data-n type="number" step="any" value="${P.sc[s][k] ?? ''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>Dove si rompe il piano</h3><p class="lead" style="margin-top:0">Per ogni voce, il primo peggioramento che da solo porta la cassa sotto zero. In alto quelle con meno margine rispetto al tuo worst case. Chiediti quanto è plausibile ciascuna.</p>${z('rotture')}<h3>Quale leva pesa di più</h3><p class="lead" style="margin-top:0">Quanto scende la cassa minima se una sola voce peggiora del 10%. Dedica il tempo alle prime due o tre.</p>${z('sens')}<h3>Quando ti fermi</h3>${z('perdita')}<div class="g2">${nin('sc.fermo', 'Cassa sotto la quale ti fermi (€)', 'Decidila ora: a metà strada è molto più difficile.', 'full')}${area('sc.piano', 'Cosa fai se si avvicina il worst case', 'Cosa tagli, cosa rinvii, a chi chiedi denaro e come chiudi se raggiungi la soglia.')}</div>${gate('conti')}`;
   },
   decisioni: () =>
     `<h2>Cosa hai deciso, e perché?</h2><p class="lead">Registra le scelte, le alternative scartate e cosa ti farebbe cambiare idea. Così le ritrovi quando le condizioni cambiano.</p>${items('dec')}`,
   validazione: () =>
-    `<h2>Cosa devi ancora dimostrare?</h2><p class="lead">Il registro raccoglie le affermazioni da cui dipende il piano. È un fatto se hai una prova, una stima se hai un calcolo, un’ipotesi se è solo un’idea tua o dell’IA. Verifica per prime quelle decisive.</p>${z('registro')}${items('hyp')}${z('ia')}<h3>Critiche ricevute</h3><p class="lead" style="margin-top:0">Fai leggere il <a href="#riepilogo">riepilogo</a> ad almeno tre persone: un esperto del settore, un commercialista e uno scettico. Le critiche simulate dall’IA aiutano a prepararti, ma non contano come lettori.</p>${items('crit')}${gate('critiche', nin('ver.critiche.n', 'Persone che hanno criticato il piano', '', 'full') + area('f.richiesta', 'La richiesta in una frase', 'Che cosa chiedi, per farne che cosa e che cosa offri in cambio.'))}<h3>Tutti i punti da rivedere</h3>${z('all')}`,
+    `<h2>Cosa devi ancora dimostrare?</h2><p class="lead">Il registro raccoglie le affermazioni da cui dipende il piano. È un fatto se hai una prova, una stima se hai un calcolo, un’ipotesi se è solo un’idea tua o dell’IA. Verifica per prime quelle decisive e poco costose da provare.</p>${z('registro')}${z('ordine')}${items('hyp')}${z('ia')}<h3>Critiche ricevute</h3><p class="lead" style="margin-top:0">Fai leggere il <a href="#riepilogo">riepilogo</a> ad almeno tre persone: un esperto del settore, un commercialista e uno scettico. Le critiche simulate dall’IA aiutano a prepararti, ma non contano come lettori.</p>${items('crit')}${gate('critiche', nin('ver.critiche.n', 'Persone che hanno criticato il piano', '', 'full') + area('f.richiesta', 'La richiesta in una frase', 'Che cosa chiedi, per farne che cosa e che cosa offri in cambio.'))}<h3>Tutti i punti da rivedere</h3>${z('all')}`,
   riepilogo: () =>
     `<h2>Il piano in una pagina</h2><p class="lead">Si aggiorna da solo con quello che scrivi nei passi precedenti.</p><div class="chips" style="margin-bottom:28px"><button class="btn pri" data-x="stampa">Stampa o salva in PDF</button><button class="btn" data-x="csv">Scarica i conti mensili</button><button class="btn" data-x="json">Scarica una copia del piano</button><button class="btn" data-x="copy">Copia il testo</button><span><input type="file" id="imp" class="vh" accept=".json,application/json"><label for="imp" class="btn">Carica una copia</label></span></div>${z('doc')}`,
 };
@@ -244,10 +245,12 @@ const annual = () =>
     ['Spese fisse', 0, 'fissi', -1],
     ['Margine operativo lordo', 1, 'mol', 1],
     ['Ammortamenti', 0, 'amm', -1],
-    ['Interessi', 0, 'int', -1],
+    ['Interessi', 0, 'oneri', -1],
     ['Imposte', 0, 'tax', -1],
     ['Utile netto', 1, 'netto', 1],
     ['Rimborso del prestito', 0, 'quota', -1],
+    ['Imposte pagate, acconti compresi', 0, 'pagate', -1],
+    ['IVA versata', 0, 'ivaVersata', -1],
     ['Cassa a fine anno', 1, 'cassa', 1],
   ]
     .map(([l, b, k, s]) =>
@@ -299,6 +302,21 @@ const SCENARI = [
   ['Base', 'base'],
   ['Best', 'best'],
 ];
+/** Tabella dei punti di rottura, dalla leva con meno margine. */
+const rotture = () => {
+  if (R.base.min < 0) return '<p>La cassa finisce già nel caso base: prima sistema quello.</p>';
+  const uso = (x) => (x.valore === null ? -1 : num(P.sc.worst[x.k]) / x.valore),
+    u = (v, x) => `${conSegno(v)}${Math.abs(v) == 1 && x.unita == ' mesi' ? ' mese' : x.unita}`;
+  return `<div class="scroll"><table><thead><tr><th>Se cambia solo questo</th><th>La cassa finisce con</th><th>Nel tuo worst case</th><th>Regge?</th></tr></thead><tbody>${[
+    ...R.rotture,
+  ]
+    .sort((a, b) => uso(b) - uso(a))
+    .map((x) => {
+      const s = R.singoli.find((y) => y.k == x.k);
+      return `<tr><td>${x.nome}</td><td>${x.valore === null ? 'non si rompe' : u(x.valore, x)}</td><td>${s ? u(s.valore, x) : 'nessuna variazione'}</td><td>${!s ? '' : s.min < 0 ? '<span class="neg">no</span>' : 'sì'}</td></tr>`;
+    })
+    .join('')}</tbody></table></div>`;
+};
 /** Costo economico delle due alternative di una voce fare o comprare. */
 const confronto = (x, scenario) =>
   ['Interno', 'Esterno'].map((s) => costoAlternativa(P.eco, x, s, P.sc[scenario]).economico);
@@ -310,7 +328,7 @@ const Z = {
   perdita: () => {
     if (!R.ok) return no;
     const max = P.ob.perdita;
-    return `<p class="lead" style="margin-top:0">Capitale versato più debito da restituire, meno la cassa rimasta, nel mese peggiore. Non conta quanto ricaveresti dai beni usati, i crediti da incassare e le fatture o imposte ancora da pagare.</p><div class="figs">${SCENARI.map(([l, k]) => `<div>${l}<strong>${eur(R[k].perdita)}</strong></div>`).join('')}<div>La tua perdita massima<strong>${max === null ? 'da indicare' : eur(max)}</strong></div></div>`;
+    return `<p class="lead" style="margin-top:0">Capitale versato, debito da restituire e IVA da versare, meno la cassa rimasta, nel mese peggiore. Non conta quanto ricaveresti dai beni usati, i crediti da incassare, l’IVA a credito e le fatture o imposte ancora da pagare.</p><div class="figs">${SCENARI.map(([l, k]) => `<div>${l}<strong>${eur(R[k].perdita)}</strong></div>`).join('')}<div>La tua perdita massima<strong>${max === null ? 'da indicare' : eur(max)}</strong></div></div><p>${esc(uscita(P, R).testo)}</p>`;
   },
   registro: () => {
     const a = P.hyp.filter((x) => x.n.trim()),
@@ -323,6 +341,14 @@ const Z = {
         ]
           .map(([l, e]) => `<div>${l}<strong>${n(e)}</strong></div>`)
           .join('')}</div>`
+      : '';
+  },
+  ordine: () => {
+    const a = P.hyp
+      .filter((x) => x.n.trim() && x.i != '1' && (x.s == 'Da verificare' || x.s == 'In corso'))
+      .sort((x, y) => y.i - x.i || (x.co ?? Infinity) - (y.co ?? Infinity) || 0);
+    return a.length
+      ? `<h3>Da provare per prime</h3><ol class="ordine">${a.map((x) => `<li><b>${esc(x.n)}</b>${[x.co === null ? 'costo da indicare' : `costo ${eur(x.co)}`, x.da ? `entro il ${data(x.da)}` : 'scadenza da indicare', x.sb.trim() || x.se !== null ? `sblocca: ${esc(x.sb.trim())}${x.se === null ? '' : ` ${eur(x.se)}`}` : ''].filter(Boolean).join(', ')}</li>`).join('')}</ol>`
       : '';
   },
   ia: () => {
@@ -393,21 +419,20 @@ const Z = {
           .join('')}</div>`
       : no,
   anni: () => (R.ok ? annual() : no),
+  fisco: () => {
+    if (!R.ok || !P.eco.iva || P.eco.iva == 'no') return '';
+    const B = R.base,
+      mese = B.righe.find((x) => -x.posizioneIva >= B.creditoIva - 0.5)?.m,
+      oggi = B.righe[MESI - 1].posizioneIva;
+    return `<p>${B.creditoIva >= 1 ? `Nel caso base anticipi fino a ${eur(B.creditoIva)} di IVA, al mese ${mese}. ` : ''}Dopo 36 mesi ${oggi < -0.5 ? `hai un credito IVA di ${eur(-oggi)}: è denaro tuo, ma non è in cassa` : oggi > 0.5 ? `devi ancora versare ${eur(oggi)} di IVA` : 'l’IVA è in pari'}.</p>`;
+  },
   cmp: () => (R.ok ? cmp() : no),
   sens: () => {
     if (!R.ok) return no;
-    const a = [
-        ['Prezzo', { p: -10 }],
-        ['Volumi iniziali', { v: -10 }],
-        ['Velocità di crescita', { g: -10 }],
-        ['Costi variabili', { cv: 10 }],
-        ['Spese fisse e personale', { f: 10 }],
-      ]
-        .map(([l, s]) => [l, R.base.finale - calc(P.eco, s).finale])
-        .sort((a, b) => b[1] - a[1]),
-      M = Math.max(1, a[0][1]);
-    return `<div class="bars">${a.map((x) => `<div><span>${x[0]}</span><span><u style="width:${Math.max(0, (x[1] / M) * 100)}%;background:var(--w)"></u></span><span>${eur(-x[1])}</span></div>`).join('')}</div>`;
+    const M = Math.max(1, R.peso[0].perdita);
+    return `<div class="bars">${R.peso.map((x) => `<div><span>${x.nome}</span><span><u style="width:${Math.max(0, (x.perdita / M) * 100)}%;background:var(--w)"></u></span><span>${eur(-x.perdita)}</span></div>`).join('')}</div>`;
   },
+  rotture: () => (R.ok ? rotture() : no),
   all: () => {
     const a = open();
     return a.length
@@ -465,8 +490,15 @@ const report = () => {
       [
         m.prova,
         m.soglia != null
-          ? `Soglia della prova: ${n1.format(m.soglia)}, risultato: ${m.esito == null ? 'da inserire' : n1.format(m.esito)}`
+          ? `Soglia della prova: ${n1.format(m.soglia)} per proseguire${m.stop == null ? '' : `, ${n1.format(m.stop)} per fermarsi`}. Risultato: ${m.esito == null ? 'da inserire' : n1.format(m.esito)}`
           : '',
+        [
+          m.costo == null ? '' : `costo ${eur(m.costo)}`,
+          m.entro ? `scadenza ${data(m.entro)}` : '',
+          m.sblocca ? `sblocca: ${m.sblocca}` : '',
+        ]
+          .filter(Boolean)
+          .join(', '),
         m.interviste != null ? `${m.interviste} potenziali clienti ascoltati` : '',
         m.paganti != null ? `${m.paganti} hanno pagato o prenotato` : '',
         m.prove,
@@ -496,10 +528,11 @@ const report = () => {
           .join(', ')}.</p>`
       : no
   }
-<h3>Se si avvicina il worst case</h3><p>${esc(P.sc.piano || 'Da completare.')}</p>
+<h3>Punti di rottura</h3>${R.ok ? rotture() : no}
+<h3>Quando fermarsi</h3><p>${esc(uscita(P, R).testo)}</p><p>${esc(P.sc.piano || 'Piano da completare.')}</p>
 <h3>Fare o comprare</h3>${ul(nn(P.eco.mob), (x) => `<b>${esc(x.n)}</b>: ${esc(x.s.toLowerCase())}${R.ok ? `. Conviene: ${SCENARI.map(([l, k]) => `${migliore(...confronto(x, k))} nel ${l.toLowerCase()}`).join(', ')}` : ''}${x.q ? '. ' + esc(x.q) : ''}`)}
 <h3>Decisioni</h3>${ul(nn(P.dec), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())}${x.d ? ', ' + esc(x.d) : ''})${x.q ? '. Motivo: ' + esc(x.q) : ''}${x.a ? '. Alternative scartate: ' + esc(x.a) : ''}`)}
-<h3>Registro delle ipotesi</h3>${ul(nn(P.hyp), (x) => `<b>${esc(x.n)}</b> (${esc(x.e.toLowerCase())}, ${esc(x.s.toLowerCase())})${x.f ? '. Fonte: ' + esc(x.f) : ''}${x.q ? '. Prova: ' + esc(x.q) : ''}${x.k ? '. Confermata se: ' + esc(x.k) : ''}`)}
+<h3>Registro delle ipotesi</h3>${ul(nn(P.hyp), (x) => `<b>${esc(x.n)}</b> (${esc(x.e.toLowerCase())}, ${esc(x.s.toLowerCase())})${x.f ? '. Fonte: ' + esc(x.f) : ''}${x.q ? '. Prova: ' + esc(x.q) : ''}${x.k ? '. Per proseguire: ' + esc(x.k) : ''}${x.x ? '. Per fermarsi: ' + esc(x.x) : ''}${x.co === null ? '' : '. Costo: ' + eur(x.co)}${x.da ? '. Scadenza: ' + data(x.da) : ''}${x.sb.trim() || x.se !== null ? `. Sblocca: ${esc(x.sb.trim())}${x.se === null ? '' : ` ${eur(x.se)}`}` : ''}`)}
 <h3>Critiche e risposte</h3>${ul(nn(P.crit), (x) => `<b>${esc(x.n)}</b> (${esc(x.c.toLowerCase())}). ${x.q ? `Risposta, ${esc(x.e.toLowerCase())}: ${esc(x.q)}` : 'Risposta da scrivere'}`)}${daVerificare(P).length ? `<p>Il piano contiene ${daVerificare(P).length} proposte dell’IA non ancora verificate.</p>` : ''}
 <h3>Punti da rivedere</h3>${o.length ? `<ul class="find">${flist(o)}</ul>` : '<p>Nessun punto aperto.</p>'}</article>`;
 };
@@ -714,9 +747,22 @@ const consulente = creaConsulente({
       meseCassaMinima: x.minM,
       primoAnnoInUtile: x.utile,
       cassaDopo36Mesi: Math.round(x.finale),
+      creditoIvaMassimo: Math.round(x.creditoIva),
       perditaPossibile: Math.round(x.perdita),
     });
-    return R.ok ? { worst: s(R.worst), base: s(R.base), best: s(R.best) } : null;
+    const leve = (a, f) => Object.fromEntries(a.map((x) => [x.nome, f(x)]));
+    return R.ok
+      ? {
+          worst: s(R.worst),
+          base: s(R.base),
+          best: s(R.best),
+          puntiDiRottura: leve(R.rotture, (x) =>
+            x.valore === null ? 'nessuno' : conSegno(x.valore) + x.unita,
+          ),
+          cassaMinimaPersaSePeggioraDel10: leve(R.peso, (x) => Math.round(x.perdita)),
+          cassaMinimaConUnSoloImprevisto: leve(R.singoli, (x) => Math.round(x.min)),
+        }
+      : null;
   },
   applica,
   salva: () => dirty(),
@@ -746,11 +792,13 @@ const COLONNE = [
   ['Personale', 'pers'],
   ['Spese fisse', 'fissi'],
   ['Ammortamenti', 'amm'],
-  ['Interessi', 'int'],
+  ['Interessi', 'oneri'],
   ['Rimborso prestito', 'quota'],
   ['Investimenti e scorta', 'spesa'],
   ['Imposte di competenza', 'tax'],
   ['Imposte pagate', 'pagate'],
+  ['IVA versata', 'ivaVersata'],
+  ['Posizione IVA', 'posizioneIva'],
   ['Utile netto', 'netto'],
   ['Cassa', 'cassa'],
 ];

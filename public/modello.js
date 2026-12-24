@@ -1,9 +1,18 @@
 /*
  * Modello economico a 36 mesi. Funzione pura, usata dal browser e dai test.
  * Segue il foglio "modello-economico-business-plan.xlsx" (scheda "Regole di calcolo").
- * Importi in euro senza IVA, percentuali scritte come numeri (10 = 10%).
+ * Importi in euro senza IVA: con il regime "no" i costi si intendono IVA inclusa. Percentuali scritte come numeri (10 = 10%).
  */
 export const MESI = 36;
+
+/* IVA: interessi di chi versa ogni trimestre e acconto di dicembre (metodo storico o previsionale). */
+const INTERESSI_TRIMESTRALI = 0.01,
+  ACCONTO_DICEMBRE = 0.88;
+/** Mesi di attesa tra la fine del trimestre solare e il versamento: maggio, agosto, novembre, marzo. */
+const ATTESA_TRIMESTRE = { 3: 2, 6: 2, 9: 2, 12: 3 };
+/* Acconti delle imposte: due rate, nel mese del saldo e al mese 11 dell'anno del piano. */
+const PRIMA_RATA = 0.5,
+  MESE_SECONDA_RATA = 11;
 
 const n = (x) => Number(x) || 0;
 const somma = (a, f) => a.reduce((t, x) => t + f(x), 0);
@@ -15,8 +24,8 @@ const saldo = (serie, i, giorni) =>
 /** Alternativa "Interno" o "Esterno" di una voce fare o comprare, nella forma usata dal calcolo. */
 const alternativa = (x, scelta) =>
   scelta == 'Interno'
-    ? { ...x, inv: x.mi, avvio: 0, fisso: x.mf, unita: x.mu }
-    : { ...x, inv: 0, avvio: x.ba, fisso: x.bf, unita: x.bu };
+    ? { ...x, inv: x.mi, avvio: 0, fisso: x.mf, unita: x.mu, ivaCorrente: x.im, ivaAvvio: x.ib }
+    : { ...x, inv: 0, avvio: x.ba, fisso: x.bf, unita: x.bu, ivaCorrente: x.ib, ivaAvvio: x.ib };
 
 const collegata = (x, linea, i) =>
   x.col == 'Prodotti'
@@ -61,26 +70,32 @@ export function calc(eco, scenario = {}) {
     pre = Math.max(0, Math.round(n(eco.pre))),
     rate = Math.max(1, Math.round(n(eco.mesi) || 60) - pre),
     rata = r ? (fin * r) / (1 - Math.pow(1 + r, -rate)) : fin / rate;
+  const conIva = eco.iva == 'mese' || eco.iva == 'trim',
+    aliquota = (x) => (conIva ? n(x) / 100 : 0);
   // Fare o comprare: entra nei conti solo l'opzione scelta.
   const scelte = (eco.mob || [])
     .filter((x) => x.s == 'Interno' || x.s == 'Esterno')
     .map((x) => alternativa(x, x.s));
-  const beni = [...eco.inv, ...scelte.map((x) => ({ e: x.inv, da: x.da, an: x.an }))].map((b) => ({
-    e: n(b.e) * k(s.i),
-    da: Math.max(1, n(b.da) || 1),
-    vita: Math.max(1, (n(b.an) || 5) * 12),
-  }));
+  const beni = [...eco.inv, ...scelte.map((x) => ({ e: x.inv, da: x.da, an: x.an, iva: x.ivaAvvio }))].map(
+    (b) => ({
+      e: n(b.e) * k(s.i),
+      da: Math.max(1, n(b.da) || 1),
+      vita: Math.max(1, (n(b.an) || 5) * 12),
+      iva: aliquota(b.iva),
+    }),
+  );
 
   const righe = [],
-    ricavi = [],
+    incassi = [], // ricavi e acquisti con IVA, per i giorni di incasso e pagamento
     acquisti = [],
-    daPagare = {};
-  let cassa = 0,
-    debito = fin,
+    versamenti = Array(MESI + 5).fill(0);
+  let debito = fin,
     perdite = 0,
     crediti = 0,
     debiti = 0,
-    senzaFondi = 0;
+    saldoIva = 0, // IVA del periodo; negativa se c'è un credito da riportare
+    dicembre = 0,
+    posizione = 0;
 
   for (let m = 1; m <= MESI; m++) {
     const y = Math.floor((m - 1) / 12),
@@ -90,6 +105,8 @@ export function calc(eco, scenario = {}) {
     let vol = 0,
       ric = 0,
       vr = 0,
+      ivaVendite = 0,
+      ivaVariabili = 0,
       ore = 0;
     const volumi = eco.linee.map(() => 0);
     if (m >= apertura)
@@ -103,8 +120,12 @@ export function calc(eco, scenario = {}) {
         volumi[i] = q;
         ore += q * n(l.h);
         vol += q;
-        ric += q * n(l.p) * k(s.p) * prezzi;
-        vr += q * n(l.cv) * k(s.cv) * costi;
+        const incasso = q * n(l.p) * k(s.p) * prezzi,
+          costo = q * n(l.cv) * k(s.cv) * costi;
+        ric += incasso;
+        vr += costo;
+        ivaVendite += incasso * aliquota(l.iv);
+        ivaVariabili += costo * aliquota(l.iq);
       }
     for (const x of scelte)
       if (m >= (n(x.da) || 1)) {
@@ -112,7 +133,9 @@ export function calc(eco, scenario = {}) {
           eco.linee.map((l, i) => (collegata(x, l, i) ? volumi[i] : 0)),
           (v) => v,
         );
-        vr += unita * (x.qt == null ? 1 : n(x.qt)) * n(x.unita) * k(s.cv) * costi;
+        const costo = unita * (x.qt == null ? 1 : n(x.qt)) * n(x.unita) * k(s.cv) * costi;
+        vr += costo;
+        ivaVariabili += costo * aliquota(x.ivaCorrente);
       }
     const oreDisp = somma(
       eco.pers.filter((x) => m >= (n(x.da) || 1)),
@@ -127,37 +150,63 @@ export function calc(eco, scenario = {}) {
       k(s.f) *
       costi;
     const pers = attivi(eco.pers, (x) => (n(x.q) * n(x.l) * k(x.o)) / 12);
-    const avvii = somma(
-      scelte.filter((x) => (n(x.da) || 1) == m),
-      (x) => n(x.avvio) * k(s.i),
-    );
-    const fissi = attivi(eco.fissi, (x) => n(x.e)) + attivi(scelte, (x) => n(x.fisso)) + avvii;
+    const avvii = (f) =>
+      somma(
+        scelte.filter((x) => (n(x.da) || 1) == m),
+        (x) => n(x.avvio) * k(s.i) * f(x),
+      );
+    const fissi = attivi(eco.fissi, (x) => n(x.e)) + attivi(scelte, (x) => n(x.fisso)) + avvii(() => 1);
+    const ivaFissi =
+      attivi(eco.fissi, (x) => n(x.e) * aliquota(x.iva)) +
+      attivi(scelte, (x) => n(x.fisso) * aliquota(x.ivaCorrente)) +
+      avvii((x) => aliquota(x.ivaAvvio));
     const amm = somma(
       beni.filter((b) => m >= b.da && m < b.da + b.vita),
       (b) => b.e / b.vita,
     );
-    const spesa =
-      somma(
-        beni.filter((b) => b.da == m),
-        (b) => b.e,
-      ) + (m == 1 ? n(eco.scorta) * k(s.i) : 0);
+    const acquistati = beni.filter((b) => b.da == m),
+      scorta = m == 1 ? n(eco.scorta) * k(s.i) : 0;
+    const spesa = somma(acquistati, (b) => b.e) + scorta;
+    const ivaSpesa = somma(acquistati, (b) => b.e * b.iva) + scorta * aliquota(eco.ivaScorta);
 
     const int = m > 1 ? debito * r : 0;
     const quota = m > pre + 1 && debito > 0.005 ? Math.min(debito, rata - int) : 0;
     debito -= quota;
 
-    const mol = ric - vr - com - pers - fissi,
-      ebt = mol - amm - int;
+    // IVA: liquidazione del periodo, versamento e acconto di dicembre.
+    const solare = ((primoMese + m - 1) % 12) + 1,
+      ivaMese = ivaVendite - ivaVariabili - ivaFissi - ivaSpesa;
+    saldoIva += ivaMese;
+    let intIva = 0;
+    if (conIva && (eco.iva == 'mese' || solare % 3 == 0)) {
+      const dovuta = Math.max(0, saldoIva);
+      saldoIva = Math.min(0, saldoIva);
+      const attesa = eco.iva == 'mese' ? 1 : ATTESA_TRIMESTRE[solare];
+      let acconto = 0;
+      if (solare == 12) {
+        if (m > 12) acconto = ACCONTO_DICEMBRE * Math.min(dovuta, dicembre);
+        dicembre = dovuta;
+      }
+      if (eco.iva == 'trim') intIva = (dovuta - acconto) * INTERESSI_TRIMESTRALI;
+      versamenti[m] += acconto;
+      versamenti[m + attesa] += dovuta + intIva - acconto;
+    }
+    const ivaVersata = versamenti[m];
+    posizione += ivaMese + intIva - ivaVersata;
 
-    ricavi.push(ric);
-    acquisti.push(vr);
-    const cr = saldo(ricavi, m - 1, n(eco.gcli) + n(s.gg)),
+    const mol = ric - vr - com - pers - fissi,
+      ebt = mol - amm - int - intIva;
+
+    incassi.push(ric + ivaVendite);
+    acquisti.push(vr + ivaVariabili);
+    const cr = saldo(incassi, m - 1, n(eco.gcli) + n(s.gg)),
       de = saldo(acquisti, m - 1, n(eco.gfor));
-    const gestione = mol - (cr - crediti) + (de - debiti);
+    const gestione =
+      mol + ivaVendite - ivaVariabili - ivaFissi - (cr - crediti) + (de - debiti) - ivaSpesa - ivaVersata;
     crediti = cr;
     debiti = de;
 
-    const riga = {
+    righe.push({
       m,
       vol,
       ric,
@@ -168,33 +217,49 @@ export function calc(eco, scenario = {}) {
       mol,
       amm,
       int,
+      intIva,
+      oneri: int + intIva,
       quota,
       ebt,
       tax: 0,
       spesa,
+      ivaVersata,
+      posizioneIva: posizione, // positiva se devi versare, negativa se sei a credito
       ore,
       oreDisp,
-    };
-    if (m % 12 == 0) {
-      // Imposte dell'anno: registrate a fine anno, pagate l'anno dopo.
-      const anno = [...righe.slice(m - 12), riga];
-      const utile = somma(anno, (x) => x.ebt),
-        ebit = somma(anno, (x) => x.mol - x.amm);
-      const imponibile = Math.max(0, utile - perdite);
-      perdite = Math.max(0, perdite - utile);
-      riga.tax =
-        eco.regime == 'unica'
-          ? (imponibile * n(eco.unica)) / 100
-          : (imponibile * n(eco.ires) + Math.max(0, ebit) * n(eco.irap)) / 100;
-      daPagare[m + (n(eco.mtax) || 6)] = riga.tax;
-    }
-    const pagate = daPagare[m] || 0;
-    senzaFondi += gestione - pagate - spesa;
-    cassa += gestione - pagate - spesa - int - quota + (m == 1 ? cap + fin : 0);
-    // Se ti fermi qui: capitale versato più debito residuo, meno la cassa rimasta.
-    const perdita = cap + debito - cassa;
-    Object.assign(riga, { pagate, netto: riga.ebt - riga.tax, cassa, senzaFondi, debito, perdita });
-    righe.push(riga);
+      gestione,
+      debito,
+    });
+  }
+
+  // Imposte dell'anno: registrate a fine anno, pagate con saldo l'anno dopo e due acconti in corso d'anno.
+  const imposte = [0, 1, 2].map((y) => {
+    const anno = righe.slice(y * 12, y * 12 + 12);
+    const utile = somma(anno, (x) => x.ebt),
+      ebit = somma(anno, (x) => x.mol - x.amm);
+    const imponibile = Math.max(0, utile - perdite);
+    perdite = Math.max(0, perdite - utile);
+    return (anno[11].tax =
+      eco.regime == 'unica'
+        ? (imponibile * n(eco.unica)) / 100
+        : (imponibile * n(eco.ires) + Math.max(0, ebit) * n(eco.irap)) / 100);
+  });
+  const acconti = imposte.map((x, y) => (y ? (n(eco.acc) / 100) * Math.min(imposte[y - 1], x) : 0));
+
+  let cassa = cap + fin,
+    senzaFondi = 0;
+  for (const x of righe) {
+    const y = Math.floor((x.m - 1) / 12),
+      mese = x.m - y * 12;
+    let pagate = 0;
+    if (y && mese == (n(eco.mtax) || 6)) pagate += imposte[y - 1] - acconti[y - 1] + acconti[y] * PRIMA_RATA;
+    if (y && mese == MESE_SECONDA_RATA) pagate += acconti[y] * (1 - PRIMA_RATA);
+    const flusso = x.gestione - pagate - x.spesa;
+    senzaFondi += flusso;
+    cassa += flusso - x.int - x.quota;
+    // Se ti fermi qui: capitale versato, debito residuo e IVA da versare, meno la cassa rimasta.
+    const perdita = cap + x.debito + Math.max(0, x.posizioneIva) - cassa;
+    Object.assign(x, { pagate, netto: x.ebt - x.tax, cassa, senzaFondi, perdita });
   }
 
   const voci = [
@@ -207,16 +272,19 @@ export function calc(eco, scenario = {}) {
     'mol',
     'amm',
     'int',
+    'oneri',
     'ebt',
     'tax',
     'netto',
     'quota',
+    'ivaVersata',
+    'pagate',
   ];
   const anni = [0, 1, 2].map((y) => {
     const a = righe.slice(y * 12, y * 12 + 12);
     const o = Object.fromEntries(voci.map((c) => [c, somma(a, (x) => x[c])]));
     const margine = o.ric ? (o.ric - o.vr - o.com) / o.ric : 0;
-    o.pareggio = margine > 0 ? (o.pers + o.fissi + o.amm + o.int) / margine : null;
+    o.pareggio = margine > 0 ? (o.pers + o.fissi + o.amm + o.oneri) / margine : null;
     o.cassa = a[11].cassa;
     return o;
   });
@@ -232,6 +300,7 @@ export function calc(eco, scenario = {}) {
     neg: righe.find((x) => x.cassa < 0)?.m ?? null,
     manca: Math.max(0, -peggiore.cassa),
     utile, // primo anno da cui il risultato resta positivo
+    creditoIva: Math.max(0, ...righe.map((x) => -x.posizioneIva)), // il più alto nei 36 mesi
     finale: righe[MESI - 1].cassa,
     perdita: Math.max(0, ...righe.map((x) => x.perdita)), // la più alta nei 36 mesi
     fabbisogno: Math.max(0, -Math.min(...righe.map((x) => x.senzaFondi))),

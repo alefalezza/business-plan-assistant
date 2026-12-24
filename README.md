@@ -36,6 +36,7 @@ I piani sono in un file SQLite nel volume Docker `business-plan_dati`. Dal riepi
 | Percorso | Contenuto |
 |---|---|
 | `public/modello.js` | Calcolo economico: conto economico, cassa, scenari, fare o comprare |
+| `public/analisi.js` | Scenari, imprevisti presi uno alla volta, punti di rottura, peso delle leve |
 | `public/controlli.js` | Regole che segnalano punti deboli e mancanti |
 | `public/verifiche.js` | Le tre verifiche per proseguire: domanda, conti, critiche |
 | `public/dati.js` | Struttura del piano, suggerimenti pronti, esempio inventato |

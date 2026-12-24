@@ -1,5 +1,5 @@
 /* Pannello del consulente IA: conversazione, azioni guidate e proposte da accettare. */
-import { ECO, ETICHETTE, NOME, SCH, STEPS } from './dati.js';
+import { ECO, ETICHETTE, NOME, SCH, STEPS, giorno } from './dati.js';
 import { esc } from './formati.js';
 
 /** Azioni per passo: [etichetta, richiesta, cerca sul web] */
@@ -34,7 +34,7 @@ const AZIONI = {
     ],
     [
       'Come verifico la domanda?',
-      'Proponi tre verifiche economiche della domanda, fattibili in due settimane, con un risultato misurabile. Aggiungile come ipotesi da verificare.',
+      'Proponi tre verifiche economiche della domanda, fattibili in due settimane, con un risultato misurabile per proseguire e uno per fermarsi, costo, scadenza e spesa che sbloccano. Aggiungile come ipotesi da verificare.',
     ],
   ],
   asset: [
@@ -83,7 +83,7 @@ const AZIONI = {
   economico: [
     [
       'Trova costi dimenticati',
-      'Quali costi ho probabilmente dimenticato o sottostimato? Proponili come spese, persone o investimenti da aggiungere e segnala che gli importi sono stime.',
+      'Quali costi ho probabilmente dimenticato o sottostimato? Proponili come spese, persone o investimenti da aggiungere e segnala che gli importi sono stime. Indica l’aliquota IVA di ciascuna.',
     ],
     [
       'Cerca prezzi e costi tipici',
@@ -102,11 +102,11 @@ const AZIONI = {
   scenari: [
     [
       'Rendi realistici gli scenari',
-      'Valuta se le variazioni di worst e best case sono realistiche per il mio settore e proponi valori diversi dove serve, spiegando perché.',
+      'Guarda i punti di rottura nei risultati e dimmi quali sono plausibili nel mio settore. Poi valuta se le variazioni di worst e best case sono realistiche per il mio settore e proponi valori diversi dove serve, spiegando perché.',
     ],
     [
       'Piano per il worst case',
-      'Prepara un piano d’azione se si avvicina il worst case: tre segnali da controllare nei primi mesi, con una soglia, e cosa fare per ognuno. Tieni conto della perdita massima indicata. Proponi il testo per il campo sc.piano e aggiungi le scelte come decisioni da prendere.',
+      'Prepara un piano d’azione se si avvicina il worst case: tre segnali da controllare nei primi mesi, con una soglia, e cosa fare per ognuno. Tieni conto della perdita massima e della soglia di cassa per fermarsi (sc.fermo), se ci sono. Proponi il testo per il campo sc.piano e aggiungi le scelte come decisioni da prendere.',
     ],
   ],
   decisioni: [
@@ -126,7 +126,7 @@ const AZIONI = {
     ],
     [
       'Trova ipotesi nascoste',
-      'Quali cose sto dando per scontate? Proponi le ipotesi da verificare da cui dipende il piano, con una prova economica e una soglia misurabile.',
+      'Quali cose sto dando per scontate? Proponi le ipotesi da verificare da cui dipende il piano, con una prova economica, i risultati per proseguire e per fermarsi, il costo, la scadenza e la spesa che la prova sblocca.',
     ],
     [
       'Da dove comincio?',
@@ -163,7 +163,7 @@ export function verifica(p) {
   };
   if (p?.sezione == 'campo') {
     if (!Object.hasOwn(ETICHETTE, base.riferimento) || !campi.length) return null;
-    const testo = /^f\.|^m\.prov[ae]$|^sc\.piano$/.test(base.riferimento);
+    const testo = /^f\.|^m\.(prov[ae]|sblocca)$|^sc\.piano$/.test(base.riferimento);
     const valore = testo ? String(campi[0].valore) : numero(campi[0].valore);
     return valore === null ? null : { ...base, azione: 'modifica', voce: { valore } };
   }
@@ -172,7 +172,7 @@ export function verifica(p) {
   for (const [c, , t] of SCH[p.sezione]) {
     const x = campi.find((y) => y.campo == c);
     if (!x) continue;
-    const v = t == 'x' ? numero(x.valore) : String(x.valore);
+    const v = t == 'x' ? numero(x.valore) : t == 'd' ? giorno(String(x.valore)) || null : String(x.valore);
     if (v === null || (Array.isArray(t) && !t.some((o) => o[0] == v))) continue;
     voce[c] = v;
   }

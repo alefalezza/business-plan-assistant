@@ -1013,3 +1013,16 @@ em.ia {
 [data-z='registro'] {
   margin-bottom: 20px;
 }
+.ordine {
+  margin: 0 0 24px;
+  padding-left: 22px;
+}
+.ordine li {
+  padding: 6px 0;
+}
+.ordine li b {
+  display: block;
+}
+[data-z='perdita'] .figs {
+  margin-bottom: 14px;
+}

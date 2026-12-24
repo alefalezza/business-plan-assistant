@@ -10,3 +10,5 @@ export const eur = (x) =>
 export const ec = (x) => `<span class="${x < -0.5 ? 'neg' : ''}">${eur(x)}</span>`;
 export const num = (x) => Number(x) || 0;
 export const has = (s, l = 15) => String(s || '').trim().length >= l;
+export const segno = (x) => (x > 0 ? '+' : '') + n1.format(x);
+export const data = (x) => (x ? x.split('-').reverse().join('/') : '');
