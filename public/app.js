@@ -1,0 +1,849 @@
+import { MESI, calc, costoAlternativa, indifferenza } from './modello.js';
+import {
+  CAT,
+  DEF,
+  ECO,
+  NOME,
+  RCAT,
+  SCH,
+  STEPS,
+  SUG,
+  TIPI,
+  blank,
+  clean,
+  elenco,
+  example,
+  norm,
+} from './dati.js';
+import { ec, esc, eur, n1, nf, num } from './formati.js';
+import { controlli } from './controlli.js';
+import { creaConsulente } from './consulente.js';
+
+const $ = (i) => document.getElementById(i);
+
+/* STATO: P piano aperto, R risultati dei tre scenari, F esito dei controlli */
+let plans = {},
+  cur = 'esempio',
+  step = 'idea',
+  P,
+  R,
+  F,
+  mode = 'salvato',
+  timer = null,
+  coda = Promise.resolve();
+const aperte = new WeakSet(); // voci degli elenchi mostrate aperte
+const latest = () => Object.values(plans).sort((a, b) => b.upd - a.upd)[0]?.id;
+const ricorda = () => {
+  try {
+    localStorage.setItem('bpa-ultimo', cur);
+  } catch {}
+};
+
+/* ARCHIVIO: ogni modifica viene salvata dal server locale */
+const api = async (metodo, id, corpo, keepalive = false) => {
+  const r = await fetch('/api/piani' + (id ? '/' + id : ''), {
+    method: metodo,
+    headers: corpo ? { 'content-type': 'application/json' } : {},
+    body: corpo && JSON.stringify(corpo),
+    keepalive,
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.status == 204 ? null : r.json();
+};
+const push = (p) => {
+  coda = coda
+    .then(() => plans[p.id] && api('PUT', p.id, p))
+    .then(() => {
+      if (!timer) mode = 'salvato';
+    })
+    .catch(() => {
+      mode = 'errore';
+      if (!timer) timer = setTimeout(flush, 5000);
+    })
+    .then(status);
+};
+const flush = () => {
+  if (!timer) return;
+  clearTimeout(timer);
+  timer = null;
+  push(P);
+};
+const dirty = () => {
+  P.upd = Date.now();
+  mode = 'salvo';
+  clearTimeout(timer);
+  timer = setTimeout(flush, 600);
+  status();
+};
+const status = () => {
+  const s = {
+    salvato: 'Salvato su questo computer.',
+    salvo: 'Salvataggio in corso.',
+    errore: 'Salvataggio non riuscito: controlla che l’app sia avviata. Riprovo tra poco.',
+  }[mode];
+  $('status').textContent =
+    (P.esempio ? 'Esempio inventato: numeri, clienti e prove non sono reali. ' : '') +
+    (P.upd ? s : 'Crea un nuovo piano per usare i tuoi dati.');
+};
+
+const compute = () => {
+  P = plans[cur];
+  R = {
+    base: calc(P.eco, {}),
+    worst: calc(P.eco, P.sc.worst),
+    best: calc(P.eco, P.sc.best),
+    ok: P.eco.linee.some((l) => num(l.p) > 0 && num(l.v) > 0),
+  };
+  F = controlli(P, R);
+};
+const open = (s) => F.filter((x) => !x.ok && (!s || x.s == s)).sort((a, b) => b.g - a.g);
+const verdict = () => {
+  const { base: B, worst: W } = R;
+  if (!R.ok) return 'Mancano ancora i numeri: compila il piano economico per vedere se regge.';
+  if (B.min < 0)
+    return `Nel caso base la cassa va sotto zero al mese ${B.neg}: servono altri ${eur(B.manca)}.`;
+  if (!B.utile) return 'Nel caso base la cassa basta, ma l’attività non arriva in utile entro 36 mesi.';
+  if (W.min < 0)
+    return `Regge nel caso base. Nel worst case la cassa finisce al mese ${W.neg} e servono altri ${eur(W.manca)}.`;
+  return `Regge anche nel worst case: la cassa non scende sotto ${eur(W.min)}.`;
+};
+
+/* CAMPI */
+const get = (p) => p.split('.').reduce((x, k) => x?.[k], P),
+  fid = (p) => 'f-' + p.replace(/\./g, '-');
+const inp = (p, l, h = '', cls = '') =>
+  `<label class="${cls}" for="${fid(p)}">${l}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" value="${esc(get(p))}" autocomplete="off"></label>`;
+const area = (p, l, h) =>
+  `<label class="full" for="${fid(p)}">${l}<small>${h}</small><textarea id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
+const nin = (p, l, h = '', cls = '') =>
+  `<label class="${cls}" for="${fid(p)}">${l}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" data-n type="number" step="any" inputmode="decimal" value="${get(p) ?? ''}"></label>`;
+const sel = (p, l, op, cls = '') =>
+  `<label class="${cls}" for="${fid(p)}">${l}<select id="${fid(p)}" data-p="${p}">${op.map(([v, t]) => `<option value="${esc(v)}"${get(p) == v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const campo = (k, i, [c, l, t, w]) => {
+  const p = `${ECO.includes(k) ? 'eco.' : ''}${k}.${i}.${c}`;
+  if (Array.isArray(t)) return sel(p, l, t, w);
+  if (t == 'x') return nin(p, l, '', w);
+  if (t == 'a')
+    return `<label class="${w}" for="${fid(p)}">${l}<textarea class="breve" id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
+  return inp(p, l, '', w);
+};
+/** Riga di sintesi mostrata quando la voce è chiusa. */
+const sintesi = {
+  comp: (x) => x.c,
+  asset: (x) => `${x.c}, ${x.s.toLowerCase()}`,
+  opp: (x) => `priorità ${x.i * x.p}`,
+  risk: (x) => `peso ${x.i * x.p}${x.q.trim() ? '' : ', senza contromisura'}`,
+  dec: (x) => x.s,
+  hyp: (x) => x.s,
+  mob: (x) => x.s,
+  linee: (x) => (num(x.p) ? `${n1.format(x.p)} €` : 'prezzo mancante'),
+  fissi: (x) => `${eur(num(x.e))} al mese`,
+  pers: (x) => `${eur(num(x.l))} lordi l’anno`,
+  inv: (x) => `${eur(num(x.e))}, mese ${num(x.da)}`,
+};
+const titolo = (k, x) => `<b>${esc(x.n || 'Senza nome')}</b><span>${esc(sintesi[k](x))}</span>`;
+const items = (k) =>
+  `<div class="voci">${
+    elenco(P, k)
+      .map(
+        (x, i) =>
+          `<details class="voce" data-v="${k}.${i}"${aperte.has(x) || !x.n ? ' open' : ''}><summary id="t-${k}-${i}">${titolo(k, x)}</summary><div class="item">${SCH[k].map((f) => campo(k, i, f)).join('')}<div class="azioni">${consulente.attivo && !ECO.includes(k) ? `<button class="btn" data-approfondisci="${k}.${i}">Approfondisci con l’IA</button>` : ''}<button class="btn del" data-del="${k}.${i}">Elimina</button></div></div></details>`,
+      )
+      .join('') || '<p class="lead">Ancora vuoto.</p>'
+  }</div><button class="btn pri" data-add="${k}">Aggiungi ${NOME[k]}</button>`;
+const quick = (k) => {
+  const u = [...SUG[k][P.tipo], ...SUG[k]._]
+    .map((x) => [].concat(x))
+    .filter((x) => !P[k].some((y) => y.n == x[0]));
+  return u.length
+    ? `<h3>Suggerimenti per ${esc(TIPI[P.tipo].toLowerCase())}</h3><p class="lead" style="margin:0">Aggiungi solo ciò che vale per te, poi completa i dettagli.</p><div class="chips">${u.map((x) => `<button class="btn" data-q="${k}" data-v="${esc(x[0])}" data-c="${x[1] ?? ''}">+ ${esc(x[0])}</button>`).join('')}</div>`
+    : '';
+};
+const z = (n) => `<div data-z="${n}"></div>`;
+
+const MESE = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+let extra = false;
+const VIEW = {
+  idea: () =>
+    `<h2>Qual è l’idea?</h2><p class="lead">Scrivi come lo spiegheresti a un cliente. Le frasi vaghe finiscono tra i punti da rivedere.</p><div class="g2">${inp('f.nome', 'Nome del progetto')}${sel('tipo', 'Tipo di attività', Object.entries(TIPI))}${area('f.idea', 'L’idea in una frase', 'Cosa offri, a chi e dove.')}${area('f.problema', 'Problema', 'Quale difficoltà concreta ha oggi il cliente?')}${area('f.soluzione', 'Soluzione', 'Cosa riceve e perché risolve il problema?')}${area('f.differenza', 'Perché te', 'Cosa fai meglio delle alternative e perché è difficile da copiare?')}${area('f.ricavo', 'Come guadagni', 'Chi paga, per cosa e con quale frequenza?')}</div>`,
+  mercato: () =>
+    `<h2>Chi compra, e come lo sai?</h2><p class="lead">Qui contano le prove: conversazioni, preordini e vendite valgono più delle stime.</p><div class="g2">${area('f.cliente', 'Cliente tipo', 'Chi è, dove si trova, cosa usa oggi al posto della tua offerta.')}${nin('m.potenziali', 'Clienti potenziali', 'Quanti ce ne sono nella tua area.')}${nin('m.freq', 'Acquisti al mese per cliente', 'Per esempio 4 se compra ogni settimana, 0,1 se compra circa una volta l’anno.')}${nin('m.prezzoConc', 'Prezzo tipico dei concorrenti (€)', 'Per un acquisto simile al tuo.')}</div><h3>Concorrenti e alternative</h3>${items('comp')}<h3>Prove raccolte</h3><div class="g2">${nin('m.interviste', 'Potenziali clienti ascoltati')}${nin('m.paganti', 'Clienti che hanno già pagato o prenotato')}${area('m.prove', 'Cosa hai imparato', 'Fatti e numeri, con la fonte.')}</div>${z('quota')}`,
+  asset: () =>
+    `<h2>Su cosa puoi contare?</h2><p class="lead">Elenca ciò che hai già e ciò che devi procurarti. Le aree bordate in arancione sono scoperte.</p>${z('cover')}${items('asset')}${quick('asset')}`,
+  opportunita: () =>
+    `<h2>Dove puoi crescere?</h2><p class="lead">La priorità è impatto per probabilità, da 1 a 25.</p>${z('oppbars')}${items('opp')}${quick('opp')}`,
+  rischi: () =>
+    `<h2>Cosa può andare storto?</h2><p class="lead">I rischi in alto a destra pesano di più e vogliono una contromisura.</p>${z('matrix')}<div style="height:24px"></div>${items('risk')}${quick('risk')}`,
+  economico: () =>
+    `<h2>I conti tornano?</h2><p class="lead">Questo è il caso base, mese per mese per 36 mesi. Importi senza IVA.</p>${z('kpi')}
+<h3>Cosa vendi</h3>${items('linee')}
+<h3>Personale</h3>${items('pers')}
+<h3>Spese fisse</h3>${items('fissi')}
+<h3>Investimenti e avvio</h3>${items('inv')}
+<h3>Fare o comprare</h3><p class="lead" style="margin-top:0">Per le attività che non sono il cuore del business, confronta farle in casa o affidarle a un fornitore. Nei conti entra solo l’opzione scelta.</p>${z('mob')}${items('mob')}
+<h3>Tempi e capitale</h3><div class="g2"><label for="f-eco-data">Primo mese del piano<input id="f-eco-data" data-p="eco.data" type="month" value="${esc(P.eco.data)}"></label>${nin('eco.open', 'Mese in cui inizi a vendere', '1 = subito.')}${nin('eco.cap', 'Capitale proprio (€)')}${nin('eco.fin', 'Finanziamento (€)')}${nin('eco.tasso', 'Tasso annuo (%)')}${nin('eco.mesi', 'Durata del prestito (mesi)')}</div>
+<details class="voce extra"${extra ? ' open' : ''} id="extra"><summary><b>Impostazioni avanzate</b><span>incassi, imposte, stagionalità</span></summary><div class="g2" style="padding:18px 0">${nin('eco.pre', 'Mesi iniziali di soli interessi')}${nin('eco.gcli', 'Giorni per incassare', 'Quanto aspetti i clienti, da 0 a 90.')}${nin('eco.gfor', 'Giorni per pagare i fornitori', 'Da 0 a 90.')}${nin('eco.comm', 'Commissioni sulle vendite (%)')}${nin('eco.scorta', 'Scorta iniziale (€)')}${nin('eco.infp', 'Aumento annuo dei prezzi (%)')}${nin('eco.infc', 'Aumento annuo dei costi (%)')}${sel(
+      'eco.regime',
+      'Imposte',
+      [
+        ['societa', 'Società di capitali: IRES e IRAP'],
+        ['unica', 'Aliquota unica'],
+      ],
+    )}${nin('eco.ires', 'IRES (%)')}${nin('eco.irap', 'IRAP (%)', 'Varia per regione e settore.')}${nin('eco.unica', 'Aliquota unica (%)', 'Ditta individuale o forfettario: chiedi al commercialista.')}</div><p>Peso delle vendite per mese dell’anno. 100 è un mese normale.</p><div class="mesi">${MESE.map((m, i) => nin(`eco.stag.${i}`, m)).join('')}</div></details>
+<h3>Conto economico e cassa</h3>${z('anni')}<details style="margin-top:24px"><summary>Come vengono fatti i conti</summary><p class="lead">I volumi crescono ogni mese fino al massimo indicato. Le imposte dell’anno si pagano a giugno di quello dopo, se il piano parte a gennaio, e le perdite riducono gli utili successivi. La prima rata del prestito è nel mese 2. L’IVA non è considerata: può pesare sulla cassa dei primi mesi.</p></details>`,
+  scenari: () => {
+    const row = [
+      ['p', 'Prezzo (%)'],
+      ['v', 'Volumi (%)'],
+      ['g', 'Velocità di crescita (%)'],
+      ['cv', 'Costi variabili (%)'],
+      ['f', 'Spese fisse e personale (%)'],
+      ['i', 'Investimenti (%)'],
+      ['d', 'Ritardo dell’avvio (mesi)'],
+      ['gg', 'Giorni in più per incassare'],
+    ];
+    return `<h2>E se va male? E se va bene?</h2><p class="lead">Ogni scenario cambia le ipotesi del caso base. I valori iniziali sono una proposta: adattali alla tua attività.</p><div class="leg"><span style="--c:var(--w)">Worst case</span><span style="--c:var(--b)">Caso base</span><span style="--c:var(--g)">Best case</span></div><div class="chart" id="chart"></div><h3>Confronto</h3>${z('cmp')}<h3>Variazioni rispetto al caso base</h3><div class="scroll"><table><thead><tr><th>Ipotesi</th><th>Worst</th><th>Best</th></tr></thead><tbody>${row.map(([k, l]) => `<tr><td>${l}</td>${['worst', 'best'].map((s) => `<td><input id="${fid(`sc.${s}.${k}`)}" aria-label="${l}, ${s} case" data-p="sc.${s}.${k}" data-n type="number" step="any" value="${P.sc[s][k] ?? ''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>Quale ipotesi pesa di più</h3><p class="lead" style="margin-top:0">Quanta cassa perdi dopo 36 mesi se una sola voce peggiora del 10%.</p>${z('sens')}`;
+  },
+  decisioni: () =>
+    `<h2>Cosa hai deciso, e perché?</h2><p class="lead">Registra le scelte, le alternative scartate e cosa ti farebbe cambiare idea. Così le ritrovi quando le condizioni cambiano.</p>${items('dec')}`,
+  validazione: () =>
+    `<h2>Cosa devi ancora dimostrare?</h2><p class="lead">Scrivi le ipotesi che reggono il piano e verifica per prime quelle decisive.</p>${items('hyp')}<h3>Tutti i punti da rivedere</h3>${z('all')}`,
+  riepilogo: () =>
+    `<h2>Il piano in una pagina</h2><p class="lead">Si aggiorna da solo con quello che scrivi nei passi precedenti.</p><div class="chips" style="margin-bottom:28px"><button class="btn pri" data-x="stampa">Stampa o salva in PDF</button><button class="btn" data-x="csv">Scarica i conti mensili</button><button class="btn" data-x="json">Scarica una copia del piano</button><button class="btn" data-x="copy">Copia il testo</button><span><input type="file" id="imp" class="vh" accept=".json,application/json"><label for="imp" class="btn">Carica una copia</label></span></div>${z('doc')}`,
+};
+
+const yr = (t, f) =>
+  `<tr${t[1] ? ' class="t"' : ''}><td>${t[0]}</td>${f.map((x) => `<td>${x}</td>`).join('')}</tr>`;
+const annual = () =>
+  `<div class="scroll"><table><thead><tr><th>Caso base</th><th>Anno 1</th><th>Anno 2</th><th>Anno 3</th></tr></thead><tbody>${[
+    ['Ricavi', 0, 'ric', 1],
+    ['Costi variabili', 0, 'vr', -1],
+    ['Commissioni', 0, 'com', -1],
+    ['Personale', 0, 'pers', -1],
+    ['Spese fisse', 0, 'fissi', -1],
+    ['Margine operativo lordo', 1, 'mol', 1],
+    ['Ammortamenti', 0, 'amm', -1],
+    ['Interessi', 0, 'int', -1],
+    ['Imposte', 0, 'tax', -1],
+    ['Utile netto', 1, 'netto', 1],
+    ['Rimborso del prestito', 0, 'quota', -1],
+    ['Cassa a fine anno', 1, 'cassa', 1],
+  ]
+    .map(([l, b, k, s]) =>
+      yr(
+        [l, b],
+        R.base.anni.map((a) => ec(a[k] * s)),
+      ),
+    )
+    .join('')}</tbody></table></div>`;
+const cmp = () => {
+  const S = [R.worst, R.base, R.best],
+    m = (x) => (x ? 'anno ' + x : 'nessuno');
+  return `<div class="scroll"><table><thead><tr><th></th><th>Worst</th><th>Base</th><th>Best</th></tr></thead><tbody>${yr(
+    ['Ricavi anno 1'],
+    S.map((s) => eur(s.anni[0].ric)),
+  )}${yr(
+    ['Ricavi anno 3'],
+    S.map((s) => eur(s.anni[2].ric)),
+  )}${yr(
+    ['Utile netto anno 3'],
+    S.map((s) => ec(s.anni[2].netto)),
+  )}${yr(
+    ['Ricavi di pareggio anno 3'],
+    S.map((s) => eur(s.anni[2].pareggio)),
+  )}${yr(
+    ['Primo anno in utile'],
+    S.map((s) => m(s.utile)),
+  )}${yr(
+    ['Cassa minima'],
+    S.map((s) => ec(s.min)),
+  )}${yr(
+    ['Capitale che manca', 1],
+    S.map((s) => eur(s.manca)),
+  )}${yr(
+    ['Cassa dopo 36 mesi', 1],
+    S.map((s) => ec(s.finale)),
+  )}</tbody></table></div>`;
+};
+const no = '<p class="lead">Compila prezzo e volumi nel piano economico per vedere i risultati.</p>';
+const flist = (a) =>
+  a
+    .map(
+      (x) =>
+        `<li><span class="sev ${x.g ? 'g' : ''}">${x.g ? 'Critico' : 'Da chiarire'}</span><b>${esc(x.t)}</b>${esc(x.d)}</li>`,
+    )
+    .join('');
+const SCENARI = [
+  ['Worst', 'worst'],
+  ['Base', 'base'],
+  ['Best', 'best'],
+];
+/** Costo economico delle due alternative di una voce fare o comprare. */
+const confronto = (x, scenario) =>
+  ['Interno', 'Esterno'].map((s) => costoAlternativa(P.eco, x, s, P.sc[scenario]).economico);
+const migliore = (i, e) => (Math.abs(i - e) < 1 ? 'pari' : i < e ? 'interno' : 'esterno');
+const Z = {
+  quota: () => {
+    const m = P.m;
+    return R.ok && num(m.potenziali) && num(m.freq)
+      ? `<h3>Quanto mercato ti serve</h3><p>Nel mese migliore il piano richiede circa ${nf.format(R.base.picco / m.freq)} clienti attivi, il ${n1.format((R.base.picco / m.freq / m.potenziali) * 100)}% di quelli potenziali.</p>`
+      : '';
+  },
+  cover: () =>
+    `<div class="cover">${CAT.map((c) => {
+      const a = P.asset.filter((x) => x.c == c && x.n.trim());
+      return `<div class="${a.length ? '' : 'no'}"><b>${c}</b>${a.map((x) => `<span>${esc(x.n)}${x.s == 'Disponibile' ? '' : ' (da ottenere)'}</span>`).join('') || 'Nessun asset'}</div>`;
+    }).join('')}</div>`,
+  oppbars: () => {
+    const a = P.opp.filter((x) => x.n.trim()).sort((a, b) => b.i * b.p - a.i * a.p);
+    return a.length
+      ? `<div class="bars">${a.map((x) => `<div><span>${esc(x.n)}</span><span><u style="width:${x.i * x.p * 4}%"></u></span><span>${x.i * x.p}</span></div>`).join('')}</div>`
+      : '';
+  },
+  matrix: () => {
+    let h = '';
+    for (let i = 5; i; i--) {
+      h += `<div class="ax">${i}</div>`;
+      for (let p = 1; p < 6; p++) {
+        const r = P.risk.map((x, j) => [x, j + 1]).filter(([x]) => x.i == i && x.p == p && x.n.trim());
+        h += `<div class="${i * p >= 12 ? 'h' : i * p >= 6 ? 'm' : ''}">${r.map(([x, j]) => `<b title="${esc(x.n)}">${j}</b>`).join('')}</div>`;
+      }
+    }
+    return `<p class="note" style="margin:0 0 6px">In verticale l’impatto, in orizzontale la probabilità. I numeri seguono l’ordine dell’elenco.</p><div class="mx">${h}<div class="ax"></div>${[1, 2, 3, 4, 5].map((p) => `<div class="ax">${p}</div>`).join('')}</div><ol style="padding-left:22px;font-size:15px">${P.risk.map((x) => `<li>${esc(x.n || 'Senza nome')}: ${x.i * x.p} su 25</li>`).join('')}</ol>`;
+  },
+  mob: () => {
+    const a = P.eco.mob.filter((x) => x.n.trim());
+    if (!a.length || !R.ok) return '';
+    return `<div class="scroll"><table class="mob"><thead><tr><th>Costo in 36 mesi</th><th>Interno</th><th>Esterno</th><th>Conviene</th></tr></thead>${a
+      .map((x) => {
+        const q = num(x.qt) ? indifferenza(x) : null;
+        return `<tbody><tr class="t"><td colspan="4">${esc(x.n)}${q ? `<small>Pari costo a ${nf.format(q)} unità al mese</small>` : ''}</td></tr>${SCENARI.map(
+          ([l, k]) => {
+            const [i, e] = confronto(x, k);
+            return `<tr><td>${l}</td><td>${eur(i)}</td><td>${eur(e)}</td><td>${migliore(i, e)}</td></tr>`;
+          },
+        ).join('')}</tbody>`;
+      })
+      .join(
+        '',
+      )}</table></div><p class="note" style="margin-bottom:16px">Costo di gestione più ammortamento, senza imposte e interessi. Valuta anche qualità, controllo e dipendenza dal fornitore.</p>`;
+  },
+  kpi: () =>
+    R.ok
+      ? `<div class="figs">${[
+          ['Ricavi di pareggio, anno 3', eur(R.base.anni[2].pareggio)],
+          ['Primo anno in utile', R.base.utile ? 'anno ' + R.base.utile : 'nessuno'],
+          [`Cassa minima, mese ${R.base.minM}`, ec(R.base.min)],
+        ]
+          .map((x) => `<div>${x[0]}<strong>${x[1]}</strong></div>`)
+          .join('')}</div>`
+      : no,
+  anni: () => (R.ok ? annual() : no),
+  cmp: () => (R.ok ? cmp() : no),
+  sens: () => {
+    if (!R.ok) return no;
+    const a = [
+        ['Prezzo', { p: -10 }],
+        ['Volumi iniziali', { v: -10 }],
+        ['Velocità di crescita', { g: -10 }],
+        ['Costi variabili', { cv: 10 }],
+        ['Spese fisse e personale', { f: 10 }],
+      ]
+        .map(([l, s]) => [l, R.base.finale - calc(P.eco, s).finale])
+        .sort((a, b) => b[1] - a[1]),
+      M = Math.max(1, a[0][1]);
+    return `<div class="bars">${a.map((x) => `<div><span>${x[0]}</span><span><u style="width:${Math.max(0, (x[1] / M) * 100)}%;background:var(--w)"></u></span><span>${eur(-x[1])}</span></div>`).join('')}</div>`;
+  },
+  all: () => {
+    const a = open();
+    return a.length
+      ? STEPS.map(([k, l]) => {
+          const s = a.filter((x) => x.s == k);
+          return s.length
+            ? `<p style="margin-top:20px"><a href="#${k}" style="color:inherit;font-weight:600">${l}</a></p><ul class="find">${flist(s)}</ul>`
+            : '';
+        }).join('')
+      : '<p>Nessun punto aperto. Fai rileggere il piano a qualcuno che non conosce l’idea.</p>';
+  },
+  doc: () => report(),
+};
+const report = () => {
+  const f = P.f,
+    m = P.m,
+    dl = (a) =>
+      `<dl>${a.map(([t, d]) => `<dt>${t}</dt><dd>${esc(d || 'Da completare')}</dd>`).join('')}</dl>`,
+    ul = (a, g) =>
+      a.length ? `<ul>${a.map((x) => `<li>${g(x)}</li>`).join('')}</ul>` : '<p>Da completare.</p>',
+    nn = (a) => a.filter((x) => x.n.trim()),
+    by = (a) => nn(a).sort((x, y) => y.i * y.p - x.i * x.p),
+    o = open();
+  return `<article class="doc" id="report"><h2>${esc(f.nome || 'Piano senza nome')}</h2>${P.esempio ? '<p>Esempio inventato: i dati non sono reali.</p>' : ''}<p style="font-size:18px;margin-top:10px">${esc(verdict())}</p>
+<h3>Idea</h3>${dl([
+    ['In una frase', f.idea],
+    ['Problema', f.problema],
+    ['Soluzione', f.soluzione],
+    ['Perché noi', f.differenza],
+    ['Ricavi', f.ricavo],
+  ])}
+<h3>Clienti e mercato</h3>${dl([
+    ['Cliente tipo', f.cliente],
+    ['Clienti potenziali', m.potenziali != null ? nf.format(m.potenziali) : ''],
+    [
+      'Prove',
+      [
+        m.interviste != null ? `${m.interviste} potenziali clienti ascoltati` : '',
+        m.paganti != null ? `${m.paganti} hanno pagato o prenotato` : '',
+        m.prove,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    ],
+  ])}
+<h3>Concorrenti e alternative</h3>${ul(nn(P.comp), (x) => `<b>${esc(x.n)}</b>${x.pr ? ', prezzi: ' + esc(x.pr) : ''}${x.d ? '. Punti deboli: ' + esc(x.d) : ''}. ${x.q ? 'Perché noi: ' + esc(x.q) : 'Confronto da completare'}`)}
+<h3>Asset</h3>${ul(nn(P.asset), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())})${x.q ? ': ' + esc(x.q) : ''}`)}
+<h3>Opportunità</h3>${ul(by(P.opp), (x) => `<b>${esc(x.n)}</b>, priorità ${x.i * x.p} su 25, prova: ${esc(x.e.toLowerCase())}${x.q ? '. ' + esc(x.q) : ''}`)}
+<h3>Rischi</h3>${ul(by(P.risk), (x) => `<b>${esc(x.n)}</b>, peso ${x.i * x.p} su 25. ${x.q ? 'Contromisura: ' + esc(x.q) : 'Contromisura da definire'}`)}
+<h3>Piano economico</h3>${R.ok ? annual() : no}<h3>Worst, base e best case</h3>${
+    R.ok
+      ? cmp() +
+        `<p style="margin-top:12px;font-size:14px">Variazioni sul caso base, worst e best: ${[
+          ['prezzo', 'p', '%'],
+          ['volumi', 'v', '%'],
+          ['crescita', 'g', '%'],
+          ['costi variabili', 'cv', '%'],
+          ['spese fisse e personale', 'f', '%'],
+          ['investimenti', 'i', '%'],
+          ['ritardo', 'd', ' mesi'],
+          ['incassi', 'gg', ' giorni'],
+        ]
+          .map(([l, k, u]) => `${l} ${num(P.sc.worst[k])}${u} e ${num(P.sc.best[k])}${u}`)
+          .join(', ')}.</p>`
+      : no
+  }
+<h3>Fare o comprare</h3>${ul(nn(P.eco.mob), (x) => `<b>${esc(x.n)}</b>: ${esc(x.s.toLowerCase())}${R.ok ? `. Conviene: ${SCENARI.map(([l, k]) => `${migliore(...confronto(x, k))} nel ${l.toLowerCase()}`).join(', ')}` : ''}${x.q ? '. ' + esc(x.q) : ''}`)}
+<h3>Decisioni</h3>${ul(nn(P.dec), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())}${x.d ? ', ' + esc(x.d) : ''})${x.q ? '. Motivo: ' + esc(x.q) : ''}${x.a ? '. Alternative scartate: ' + esc(x.a) : ''}`)}
+<h3>Ipotesi da verificare</h3>${ul(nn(P.hyp), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())})${x.q ? '. Prova: ' + esc(x.q) : ''}${x.k ? '. Confermata se: ' + esc(x.k) : ''}`)}
+<h3>Punti da rivedere</h3>${o.length ? `<ul class="find">${flist(o)}</ul>` : '<p>Nessun punto aperto.</p>'}</article>`;
+};
+
+/* GRAFICO */
+let hov = null;
+const chart = () => {
+  const c = $('chart');
+  if (!c) return;
+  if (!R.ok) {
+    c.innerHTML = no;
+    return;
+  }
+  const w = c.clientWidth,
+    h = 330,
+    l = 78,
+    r = 16,
+    t = 14,
+    b = 30,
+    S = [
+      ['worst', '--w', 'Worst'],
+      ['base', '--b', 'Base'],
+      ['best', '--g', 'Best'],
+    ],
+    V = S.map(([k]) => [R[k].start, ...R[k].righe.map((x) => x.cassa)]),
+    al = V.flat();
+  let lo = Math.min(0, ...al),
+    hi = Math.max(1, ...al);
+  const raw = (hi - lo) / 5,
+    pw = 10 ** Math.floor(Math.log10(raw)),
+    st = [1, 2, 2.5, 5, 10].map((x) => x * pw).find((x) => x >= raw);
+  lo = Math.floor(lo / st) * st;
+  hi = Math.ceil(hi / st) * st;
+  const X = (i) => l + ((w - l - r) * i) / MESI,
+    Y = (v) => t + ((h - t - b) * (hi - v)) / (hi - lo);
+  let s = '';
+  for (let v = lo; v <= hi + st / 2; v += st)
+    s += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(${Math.abs(v) < 1 ? '--ink' : '--line'})"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${Math.abs(st) >= 1000 ? n1.format(v / 1000) + ' mila' : nf.format(v)}</text>`;
+  for (const m of [0, 6, 12, 18, 24, 30, 36])
+    s += `<text x="${X(m)}" y="${h - 8}" text-anchor="${m == 36 ? 'end' : 'middle'}">${m == 0 ? 'Avvio' : m}</text>`;
+  V.forEach((v, j) => {
+    s += `<path fill="none" stroke="var(${S[j][1]})" stroke-width="2" stroke-linejoin="round" d="M${v.map((y, i) => X(i).toFixed(1) + ' ' + Y(y).toFixed(1)).join('L')}"/><circle cx="${X(36)}" cy="${Y(v[36])}" r="4.5" fill="var(${S[j][1]})" stroke="var(--bg)" stroke-width="2"/>`;
+  });
+  c.innerHTML = `<p class="note" style="margin:0 0 4px">Denaro in cassa (€), mese per mese</p><svg viewBox="0 0 ${w} ${h}" role="img" tabindex="0" aria-label="Cassa nei tre scenari su 36 mesi. Usa le frecce per leggere i mesi.">${s}<line id="cx" y1="${t}" y2="${h - b}" stroke="var(--mut)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  const g = c.querySelector('svg'),
+    tp = c.querySelector('.tip'),
+    cx = c.querySelector('#cx');
+  const show = (i) => {
+    hov = i;
+    if (i == null) {
+      tp.hidden = true;
+      cx.setAttribute('visibility', 'hidden');
+      return;
+    }
+    cx.setAttribute('x1', X(i));
+    cx.setAttribute('x2', X(i));
+    cx.setAttribute('visibility', 'visible');
+    tp.hidden = false;
+    tp.innerHTML = `${i ? 'Mese ' + i : 'Avvio'}<br>Best ${eur(V[2][i])}<br>Base ${eur(V[1][i])}<br>Worst ${eur(V[0][i])}`;
+    tp.style.left = (X(i) > w / 2 ? X(i) - tp.offsetWidth - 10 : X(i) + 10) + 'px';
+  };
+  g.onpointermove = (e) => {
+    const x = e.clientX - g.getBoundingClientRect().left;
+    show(Math.max(0, Math.min(36, Math.round(((x - l) / (w - l - r)) * 36))));
+  };
+  g.onpointerleave = () => show(null);
+  g.onblur = () => show(null);
+  g.onkeydown = (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d) {
+      e.preventDefault();
+      show(Math.max(0, Math.min(36, (hov ?? 0) + d)));
+    }
+  };
+};
+const ro = new ResizeObserver(() => chart());
+
+/* DISEGNO */
+const live = () => {
+  compute();
+  $('name').textContent = P.f.nome || 'Piano senza nome';
+  $('verdict').textContent = verdict();
+  $('figs').innerHTML = R.ok
+    ? [
+        ['Worst', 'worst'],
+        ['Base', 'base'],
+        ['Best', 'best'],
+      ]
+        .map(([l, k]) => `<div>${l}, cassa dopo 36 mesi<strong>${eur(R[k].finale)}</strong></div>`)
+        .join('')
+    : '';
+  $('nav').innerHTML = STEPS.map(([k, l]) => {
+    const n = open(k).length;
+    return `<a href="#${k}"${k == step ? ' aria-current="step"' : ''}>${l}${k == 'riepilogo' ? '' : n ? `<i title="${n} da rivedere">${n}</i>` : '<i class="ok">fatto</i>'}</a>`;
+  }).join('');
+  const a = step == 'riepilogo' || step == 'validazione' ? open().filter((x) => x.g) : open(step),
+    tot = F.length,
+    ok = F.filter((x) => x.ok).length;
+  $('aside').innerHTML =
+    `<h3>${step == 'riepilogo' || step == 'validazione' ? 'Punti critici' : 'Da rivedere qui'}</h3><ul>${flist(a) || '<li>Nessun punto aperto in questo passo.</li>'}</ul><p class="note">${ok} controlli superati su ${tot} in tutto il piano. Sono regole pratiche, non una garanzia.</p>`;
+  for (const e of document.querySelectorAll('[data-z]')) e.innerHTML = Z[e.dataset.z]();
+  for (const e of document.querySelectorAll('details[data-v]')) {
+    const [k, i] = e.dataset.v.split('.'),
+      x = elenco(P, k)[i];
+    if (x) e.firstElementChild.innerHTML = titolo(k, x);
+  }
+  const s = $('pick').options[$('pick').selectedIndex];
+  if (s) s.textContent = label(P);
+  status();
+  chart();
+};
+const label = (p) => (p.f.nome || 'Piano senza nome') + (p.esempio ? ' (esempio)' : '');
+const pick = () => {
+  const l = Object.values(plans).sort((a, b) => b.upd - a.upd);
+  $('pick').innerHTML =
+    l
+      .map((p) => `<option value="${p.id}"${p.id == cur ? ' selected' : ''}>${esc(label(p))}</option>`)
+      .join('') + (plans.esempio ? '' : '<option value="+es">Apri l’esempio</option>');
+};
+const draw = (top) => {
+  P = plans[cur];
+  compute();
+  ro.disconnect();
+  const i = STEPS.findIndex((s) => s[0] == step),
+    a = STEPS[i - 1],
+    b = STEPS[i + 1];
+  $('main').innerHTML =
+    VIEW[step]().replace('</p>', () => '</p>' + consulente.azioni()) +
+    `<div class="foot">${a ? `<a class="btn" href="#${a[0]}">Indietro: ${a[1]}</a>` : '<span></span>'}${b ? `<a class="btn pri" href="#${b[0]}">Avanti: ${b[1]}</a>` : ''}</div>`;
+  pick();
+  live();
+  if ($('chart')) ro.observe($('chart'));
+  consulente.ridisegna();
+  if (top) {
+    const n = $('nav'),
+      c = n.querySelector('[aria-current]');
+    if (c) n.scrollLeft = c.offsetLeft - 60;
+    const y = document.querySelector('.lay').offsetTop;
+    if (scrollY > y) scrollTo(0, y);
+  }
+};
+const route = () => {
+  const h = location.hash.slice(1);
+  step = STEPS.some((s) => s[0] == h) ? h : 'idea';
+  draw(true);
+};
+let tt;
+const toast = (m, undo) => {
+  const t = $('toast');
+  t.textContent = '';
+  const s = document.createElement('span');
+  s.textContent = m;
+  t.append(s);
+  if (undo) {
+    const b = document.createElement('button');
+    b.textContent = 'Annulla';
+    b.onclick = () => {
+      undo();
+      t.hidden = true;
+    };
+    t.append(b);
+  }
+  t.hidden = false;
+  clearTimeout(tt);
+  tt = setTimeout(() => (t.hidden = true), 8000);
+};
+
+/* CONSULENTE IA */
+const applica = (prop) => {
+  // Ritorna una funzione per annullare, oppure null se la proposta non è più applicabile.
+  const pl = P,
+    prima = JSON.stringify({ ...P, chat: [] });
+  if (prop.sezione == 'campo') {
+    const parti = prop.riferimento.split('.'),
+      ultimo = parti.pop();
+    parti.reduce((x, y) => x[y], P)[ultimo] = prop.voce.valore;
+  } else {
+    const a = elenco(P, prop.sezione);
+    if (prop.azione == 'aggiungi') {
+      const vuota = a.findIndex((x) => !x.n.trim());
+      if (vuota >= 0) a.splice(vuota, 1);
+      a.push(clean(prop.sezione, { ...DEF[prop.sezione], ...prop.voce }));
+    } else {
+      const x = a.find((y) => y.n.trim().toLowerCase() == prop.riferimento.trim().toLowerCase());
+      if (!x) return null;
+      Object.assign(x, clean(prop.sezione, { ...x, ...prop.voce }));
+    }
+  }
+  dirty();
+  draw();
+  return () => {
+    const chat = pl.chat;
+    Object.assign(pl, norm(JSON.parse(prima)), { chat, upd: Date.now() });
+    if (P == pl) {
+      dirty();
+      draw();
+    } else push(pl);
+  };
+};
+const consulente = creaConsulente({
+  piano: () => P,
+  passo: () => step,
+  aperti: () => open().map((x) => x.t),
+  risultati: () => {
+    const s = (x) => ({
+      ricaviAnnui: x.anni.map((y) => Math.round(y.ric)),
+      utileNettoAnnuo: x.anni.map((y) => Math.round(y.netto)),
+      cassaMinima: Math.round(x.min),
+      meseCassaMinima: x.minM,
+      primoAnnoInUtile: x.utile,
+      cassaDopo36Mesi: Math.round(x.finale),
+    });
+    return R.ok ? { worst: s(R.worst), base: s(R.base), best: s(R.best) } : null;
+  },
+  applica,
+  salva: () => dirty(),
+  avvisa: (...a) => toast(...a),
+});
+
+/* FILE */
+const slug = () =>
+  (P.f.nome || 'piano')
+    .normalize('NFD')
+    .replace(/[^\w]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase()
+    .slice(0, 50);
+const scarica = (est, tipo, dati) => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([dati], { type: tipo }));
+  a.download = `business-plan-${slug()}.${est}`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+const COLONNE = [
+  ['Unità', 'vol'],
+  ['Ricavi', 'ric'],
+  ['Costi variabili', 'vr'],
+  ['Commissioni', 'com'],
+  ['Personale', 'pers'],
+  ['Spese fisse', 'fissi'],
+  ['Ammortamenti', 'amm'],
+  ['Interessi', 'int'],
+  ['Rimborso prestito', 'quota'],
+  ['Investimenti e scorta', 'spesa'],
+  ['Imposte di competenza', 'tax'],
+  ['Imposte pagate', 'pagate'],
+  ['Utile netto', 'netto'],
+  ['Cassa', 'cassa'],
+];
+const OUT = {
+  stampa: () => print(),
+  json: () => scarica('json', 'application/json', JSON.stringify(P, null, 2)),
+  csv: () => {
+    const f = (x) => String(Math.round(x * 100) / 100).replace('.', ',');
+    const righe = Object.entries({ Worst: R.worst, Base: R.base, Best: R.best }).flatMap(([l, s]) =>
+      s.righe.map((x) => [l, x.m, ...COLONNE.map(([, k]) => f(x[k]))].join(';')),
+    );
+    const testa = ['Scenario', 'Mese', ...COLONNE.map((c) => c[0])].join(';');
+    scarica('csv', 'text/csv', '\ufeff' + [testa, ...righe].join('\r\n'));
+  },
+  copy: async () => {
+    try {
+      await navigator.clipboard.writeText($('report').innerText);
+      toast('Testo copiato.');
+    } catch {
+      toast('Il browser non permette la copia: seleziona il testo a mano.');
+    }
+  },
+};
+
+/* EVENTI */
+document.addEventListener('input', (e) => {
+  const t = e.target,
+    p = t.dataset?.p;
+  if (!p) return;
+  const k = p.split('.'),
+    ultimo = k.pop();
+  k.reduce((x, y) => x[y], P)[ultimo] =
+    'n' in t.dataset ? (t.value === '' || !isFinite(t.value) ? null : Number(t.value)) : t.value;
+  dirty();
+  live();
+});
+document.addEventListener('change', (e) => {
+  if (e.target.dataset?.p == 'tipo') draw();
+  if (e.target.id != 'imp') return;
+  const f = e.target.files[0];
+  if (!f) return;
+  f.text()
+    .then((x) => {
+      const o = JSON.parse(x);
+      if (!o?.f || !o?.eco) throw new Error('formato');
+      flush();
+      const p = norm(o);
+      p.id = blank().id;
+      apri(p);
+      dirty();
+      toast('Piano caricato.');
+    })
+    .catch(() => toast('Questo file non è una copia di un piano.'));
+  e.target.value = '';
+});
+document.addEventListener(
+  'toggle',
+  (e) => {
+    if (e.target.id == 'extra') extra = e.target.open;
+    const v = e.target.dataset?.v;
+    if (!v) return;
+    const [k, i] = v.split('.'),
+      x = elenco(P, k)[i];
+    if (x) aperte[e.target.open ? 'add' : 'delete'](x);
+  },
+  true,
+);
+const apri = (p) => {
+  plans[p.id] = p;
+  cur = p.id;
+  P = p;
+  ricorda();
+  draw();
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.add) {
+    const a = elenco(P, d.add),
+      x = { ...DEF[d.add] };
+    a.push(x);
+    aperte.add(x);
+    dirty();
+    draw();
+    const c = $(fid(`${ECO.includes(d.add) ? 'eco.' : ''}${d.add}.${a.length - 1}.n`));
+    c.focus();
+    c.scrollIntoView({ block: 'center' });
+  } else if (d.del) {
+    const [k, i] = d.del.split('.'),
+      pl = P,
+      a = elenco(P, k),
+      [x] = a.splice(+i, 1);
+    dirty();
+    draw();
+    toast('Voce eliminata.', () => {
+      a.splice(+i, 0, x);
+      if (P == pl) {
+        dirty();
+        draw();
+      } else {
+        pl.upd = Date.now();
+        push(pl);
+      }
+    });
+  } else if (d.q) {
+    const x = { ...DEF[d.q], n: d.v };
+    if (d.c !== '') x.c = (d.q == 'asset' ? CAT : RCAT)[d.c];
+    P[d.q].push(x);
+    dirty();
+    draw();
+    toast('Aggiunto. Apri la voce per completare i dettagli.');
+  } else if (d.approfondisci) {
+    const [k, i] = d.approfondisci.split('.');
+    consulente.approfondisci(k, P[k][i]);
+  } else if (d.x) OUT[d.x]();
+  else if (b.id == 'new') {
+    $('nf').reset();
+    $('dlg').showModal();
+  } else if (b.id == 'nx') $('dlg').close();
+  else if (b.id == 'delplan') {
+    const p = P;
+    flush();
+    delete plans[p.id];
+    if (p.upd) coda = coda.then(() => api('DELETE', p.id)).catch(() => {});
+    apri(plans[latest()] || norm(example()));
+    toast(`“${p.f.nome || 'Piano'}” eliminato.`, () => {
+      apri(p);
+      if (p.upd) dirty();
+    });
+  }
+});
+$('nf').onsubmit = (e) => {
+  e.preventDefault();
+  flush();
+  const p = blank();
+  p.f.nome = $('nn').value.trim();
+  p.tipo = $('nt').value;
+  $('dlg').close();
+  step = 'idea';
+  history.replaceState(null, '', '#idea');
+  apri(p);
+  dirty();
+};
+$('pick').onchange = (e) => {
+  flush();
+  apri(e.target.value == '+es' ? norm(example()) : plans[e.target.value]);
+};
+addEventListener('hashchange', route);
+addEventListener('beforeunload', (e) => {
+  if (!timer) return;
+  api('PUT', P.id, P, true).catch(() => {});
+  if (mode == 'errore') e.preventDefault();
+});
+
+/* AVVIO */
+$('nt').innerHTML = Object.entries(TIPI)
+  .map(([k, l]) => `<option value="${k}">${l}</option>`)
+  .join('');
+try {
+  const [salvati] = await Promise.all([api('GET'), consulente.avvia()]);
+  for (const x of salvati) {
+    const p = norm(x);
+    plans[p.id] = p;
+  }
+} catch {
+  mode = 'errore';
+}
+let ultimo;
+try {
+  ultimo = localStorage.getItem('bpa-ultimo');
+} catch {}
+cur = plans[ultimo] ? ultimo : latest();
+if (!cur) {
+  plans.esempio = norm(example());
+  cur = 'esempio';
+}
+route();

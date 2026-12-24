@@ -1,0 +1,504 @@
+{
+ "nota": "Esempio inventato. Input e risultati attesi del foglio, importi in euro, anni 1-3 e mesi 1-36.",
+ "input": {
+  "linee": [
+   {
+    "nome": "Cassetta piccola",
+    "prezzo": 17,
+    "costo_variabile": 8,
+    "volume_primo_mese": 120,
+    "crescita_mensile": 0.1,
+    "volume_massimo": 700,
+    "tipo": "Prodotto",
+    "ore_per_unita": 0.08
+   },
+   {
+    "nome": "Cassetta famiglia",
+    "prezzo": 27,
+    "costo_variabile": 13.5,
+    "volume_primo_mese": 80,
+    "crescita_mensile": 0.1,
+    "volume_massimo": 420,
+    "tipo": "Prodotto",
+    "ore_per_unita": 0.08
+   },
+   {
+    "nome": "Cesti per aziende",
+    "prezzo": 45,
+    "costo_variabile": 23,
+    "volume_primo_mese": 15,
+    "crescita_mensile": 0.08,
+    "volume_massimo": 80,
+    "tipo": "Prodotto",
+    "ore_per_unita": 0.2
+   },
+   {
+    "nome": "Consulenza orto aziendale",
+    "prezzo": 180,
+    "costo_variabile": 10,
+    "volume_primo_mese": 2,
+    "crescita_mensile": 0.08,
+    "volume_massimo": 15,
+    "tipo": "Servizio",
+    "ore_per_unita": 3
+   }
+  ],
+  "costi_fissi": [
+   {
+    "importo_mensile": 900,
+    "mese_inizio": 1
+   },
+   {
+    "importo_mensile": 350,
+    "mese_inizio": 2
+   },
+   {
+    "importo_mensile": 500,
+    "mese_inizio": 2
+   },
+   {
+    "importo_mensile": 120,
+    "mese_inizio": 1
+   },
+   {
+    "importo_mensile": 120,
+    "mese_inizio": 1
+   }
+  ],
+  "personale": [
+   {
+    "addetti": 1,
+    "lordo_annuo": 18000,
+    "oneri": 0.24,
+    "mese_inizio": 1,
+    "ore_mensili": 120
+   },
+   {
+    "addetti": 0.5,
+    "lordo_annuo": 22000,
+    "oneri": 0.38,
+    "mese_inizio": 9,
+    "ore_mensili": 80
+   }
+  ],
+  "investimenti": [
+   {
+    "importo": 9000,
+    "mese": 2,
+    "anni": 8
+   },
+   {
+    "importo": 3500,
+    "mese": 2,
+    "anni": 5
+   },
+   {
+    "importo": 2500,
+    "mese": 1,
+    "anni": 5
+   }
+  ],
+  "stagionalita": [
+   1,
+   1,
+   1,
+   1,
+   1.05,
+   1.05,
+   0.95,
+   0.6,
+   1.05,
+   1.1,
+   1.1,
+   1.1
+  ],
+  "make_or_buy": [
+   {
+    "attivita": "Consegne a domicilio",
+    "scelta": "Buy",
+    "collegata_a": "Prodotti",
+    "quantita_per_unita": 1,
+    "mese_inizio": 3,
+    "core": "No",
+    "make": {
+     "fisso_mensile": 1750,
+     "per_unita": 0.3,
+     "investimento": 14000,
+     "anni": 5
+    },
+    "buy": {
+     "canone_mensile": 0,
+     "per_unita": 4,
+     "attivazione": 300
+    }
+   },
+   {
+    "attivita": "Sito e app ordini",
+    "scelta": "Buy",
+    "collegata_a": "Tutte",
+    "quantita_per_unita": 0,
+    "mese_inizio": 1,
+    "core": "No",
+    "make": {
+     "fisso_mensile": 80,
+     "per_unita": 0,
+     "investimento": 5000,
+     "anni": 3
+    },
+    "buy": {
+     "canone_mensile": 120,
+     "per_unita": 0,
+     "attivazione": 800
+    }
+   },
+   {
+    "attivita": "Contabilità",
+    "scelta": "Buy",
+    "collegata_a": "Tutte",
+    "quantita_per_unita": 0,
+    "mese_inizio": 1,
+    "core": "No",
+    "make": {
+     "fisso_mensile": 260,
+     "per_unita": 0,
+     "investimento": 0,
+     "anni": null
+    },
+    "buy": {
+     "canone_mensile": 180,
+     "per_unita": 0,
+     "attivazione": 0
+    }
+   }
+  ],
+  "generali": {
+   "data": "2027-01-01",
+   "open": 3,
+   "infp": 0.02,
+   "infc": 0.02,
+   "comm": 0.02,
+   "gcli": 10,
+   "gfor": 30,
+   "scorta": 800,
+   "regime": "Società di capitali",
+   "ires": 0.24,
+   "irap": 0.039,
+   "unica": 0.3,
+   "mtax": 6,
+   "cap": 35000,
+   "loan": 40000,
+   "tasso": 0.065,
+   "dur": 60,
+   "pre": 6
+  },
+  "scenari": {
+   "worst": {
+    "vp": -0.05,
+    "vv": -0.2,
+    "vg": -0.3,
+    "vc": 0.1,
+    "vf": 0.08,
+    "vi": 0.15,
+    "vm": 2,
+    "vd": 15
+   },
+   "base": {
+    "vp": 0,
+    "vv": 0,
+    "vg": 0,
+    "vc": 0,
+    "vf": 0,
+    "vi": 0,
+    "vm": 0,
+    "vd": 0
+   },
+   "best": {
+    "vp": 0.03,
+    "vv": 0.15,
+    "vg": 0.2,
+    "vc": -0.04,
+    "vf": -0.03,
+    "vi": -0.05,
+    "vm": 0,
+    "vd": 0
+   }
+  }
+ },
+ "attesi": {
+  "worst": {
+   "ricavi": [
+    40698.69601743923,
+    121135.84522484869,
+    234492.96768514364
+   ],
+   "ebitda": [
+    -49203.37381151527,
+    -41399.47396549963,
+    -14676.47227453539
+   ],
+   "utile_netto": [
+    -54050.72425830264,
+    -46223.82875321175,
+    -18956.65055914057
+   ],
+   "ricavi_pareggio": [
+    252371.50044385457,
+    306652.7398574977,
+    310691.4515577376
+   ],
+   "cassa_mensile": [
+    66721.0,
+    47647.333333333336,
+    42603.666666666664,
+    37905.0,
+    33819.03773333334,
+    30238.683865066665,
+    26664.218222745592,
+    22224.613366136695,
+    16632.143318037386,
+    11405.403543135193,
+    6304.390127555673,
+    1307.4670162954853,
+    -3774.1231730690597,
+    -8799.742073900597,
+    -13708.55548477093,
+    -18492.88577563062,
+    -23079.457959524625,
+    -27474.154856582292,
+    -31858.969085406025,
+    -36743.39403653341,
+    -41127.59725287966,
+    -44733.65065344752,
+    -48067.13460638921,
+    -51172.45532799637,
+    -54329.66297674563,
+    -57358.54620325306,
+    -60131.063795667265,
+    -62630.248418479045,
+    -64711.311269507736,
+    -66479.30489081342,
+    -68304.70498951641,
+    -71319.51690453039,
+    -73684.48588956674,
+    -74982.28003045314,
+    -76117.88430682936,
+    -77174.82583934089
+   ],
+   "cassa_minima": -77174.82583934089,
+   "mese_cassa_minima": 36,
+   "fabbisogno_massimo": 126041.024306145,
+   "mese_recupero": "oltre 36"
+  },
+  "base": {
+   "ricavi": [
+    82637.21598106202,
+    257333.8146133267,
+    352910.086363908
+   ],
+   "ebitda": [
+    -25994.456936013525,
+    23303.671879849106,
+    61341.02812752388
+   ],
+   "utile_netto": [
+    -30515.869882800904,
+    18009.898888822874,
+    44134.743453404124
+   ],
+   "ricavi_pareggio": [
+    169248.91080032152,
+    203248.9589818691,
+    195787.00963746433
+   ],
+   "cassa_mensile": [
+    67600.0,
+    50733.333333333336,
+    49451.96666666667,
+    47275.74399999999,
+    45509.06042933334,
+    43895.92346634667,
+    42053.6863095616,
+    38155.60222977963,
+    36589.593251553655,
+    34590.11364188658,
+    32848.08751340249,
+    31534.75469419907,
+    29903.57964331898,
+    29033.908027857196,
+    28686.92086882826,
+    28912.62163744257,
+    30392.106281891505,
+    32328.960787028285,
+    33550.18134744462,
+    30410.393170995478,
+    37588.730626582124,
+    41273.31325455947,
+    45172.16915116601,
+    49229.273074616125,
+    53535.86043659109,
+    57765.75795406959,
+    62154.672769258636,
+    66715.32626597508,
+    71486.56132148641,
+    75507.41281426894,
+    79352.7187263657,
+    76669.28575046244,
+    84926.36624655913,
+    89765.38594265576,
+    94604.40563875248,
+    99443.42533484918
+   ],
+   "cassa_minima": 28686.92086882826,
+   "mese_cassa_minima": 15,
+   "fabbisogno_massimo": 38671.7260848196,
+   "mese_recupero": 26
+  },
+  "best": {
+   "ricavi": [
+    107600.67965155527,
+    318593.296273902,
+    365620.083444
+   ],
+   "ebitda": [
+    -11014.81718097871,
+    62373.59958859047,
+    84391.29462312
+   ],
+   "utile_netto": [
+    -15427.584294432756,
+    45447.01714537638,
+    58032.72917696959
+   ],
+   "ricavi_pareggio": [
+    146733.7098521541,
+    172673.13699568147,
+    169176.96635569702
+   ],
+   "cassa_mensile": [
+    67904.0,
+    51786.833333333336,
+    51269.55451666666,
+    49961.827881599995,
+    49236.22574114662,
+    48813.92811319147,
+    48204.93574858425,
+    45186.15326626008,
+    45568.259550163864,
+    45767.75724895253,
+    46518.13058032293,
+    48051.07608693817,
+    49393.59561355746,
+    51977.11671830061,
+    55566.84341169292,
+    60278.76936066146,
+    66140.44924123814,
+    71555.90359908252,
+    76131.29946382229,
+    74486.10384990844,
+    83510.95138144356,
+    89828.90193335662,
+    96314.7421451587,
+    102830.48068125536,
+    109640.44962775202,
+    116303.62969424877,
+    122966.80976074541,
+    129629.9898272421,
+    136293.16989373876,
+    130389.1223047335,
+    136028.77717371017,
+    134878.06730404674,
+    144535.74052254355,
+    151198.9205890402,
+    157862.1006555369,
+    164525.28072203358
+   ],
+   "cassa_minima": 45186.15326626008,
+   "mese_cassa_minima": 8,
+   "fabbisogno_massimo": 27657.5087498366,
+   "mese_recupero": 17
+  }
+ },
+ "confronto_make_or_buy": [
+  {
+   "attivita": "Consegne a domicilio",
+   "scenario": "Worst case",
+   "make_economico": 80548.3944992097,
+   "buy_economico": 77614.1888783511,
+   "make_cassa": 87525.0611658763,
+   "buy_cassa": 77614.1888783511,
+   "volume_indifferenza": 536.036036036036
+  },
+  {
+   "attivita": "Consegne a domicilio",
+   "scenario": "Caso base",
+   "make_economico": 77319.2774747829,
+   "buy_economico": 115200.588552661,
+   "make_cassa": 83385.9441414496,
+   "buy_cassa": 115200.588552661,
+   "volume_indifferenza": 536.036036036036
+  },
+  {
+   "attivita": "Consegne a domicilio",
+   "scenario": "Best case",
+   "make_economico": 75603.2241749,
+   "buy_economico": 121901.126776445,
+   "make_cassa": 81366.5575082333,
+   "buy_cassa": 121901.126776445,
+   "volume_indifferenza": 536.036036036036
+  },
+  {
+   "attivita": "Sito e app ordini",
+   "scenario": "Worst case",
+   "make_economico": 8923.02272,
+   "buy_economico": 5679.53408,
+   "make_cassa": 8923.02272,
+   "buy_cassa": 5679.53408,
+   "volume_indifferenza": null
+  },
+  {
+   "attivita": "Sito e app ordini",
+   "scenario": "Caso base",
+   "make_economico": 7937.984,
+   "buy_economico": 5206.976,
+   "make_cassa": 7937.984,
+   "buy_cassa": 5206.976,
+   "volume_indifferenza": null
+  },
+  {
+   "attivita": "Sito e app ordini",
+   "scenario": "Best case",
+   "make_economico": 7599.84448,
+   "buy_economico": 5034.76672,
+   "make_cassa": 7599.84448,
+   "buy_cassa": 5034.76672,
+   "volume_indifferenza": null
+  },
+  {
+   "attivita": "Contabilità",
+   "scenario": "Worst case",
+   "make_economico": 10312.32384,
+   "buy_economico": 7139.30112,
+   "make_cassa": 10312.32384,
+   "buy_cassa": 7139.30112,
+   "volume_indifferenza": null
+  },
+  {
+   "attivita": "Contabilità",
+   "scenario": "Caso base",
+   "make_economico": 9548.448,
+   "buy_economico": 6610.464,
+   "make_cassa": 9548.448,
+   "buy_cassa": 6610.464,
+   "volume_indifferenza": null
+  },
+  {
+   "attivita": "Contabilità",
+   "scenario": "Best case",
+   "make_economico": 9261.99456,
+   "buy_economico": 6412.15008,
+   "make_cassa": 9261.99456,
+   "buy_cassa": 6412.15008,
+   "volume_indifferenza": null
+  }
+ ]
+}
