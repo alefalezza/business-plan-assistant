@@ -1,6 +1,12 @@
 /* Regole di validazione. Ogni riga: passo, condizione superata, 1 = critico, titolo, cosa fare. */
-import { CAT } from './dati.js';
+import { CAT, SCH, elenco } from './dati.js';
 import { eur, n1, num, has } from './formati.js';
+import { meseLimite, verifiche } from './verifiche.js';
+/** Voci e campi proposti dall'IA che la persona non ha ancora verificato: [elenco, indice] o [percorso]. */
+export const daVerificare = (P) => [
+  ...Object.keys(SCH).flatMap((k) => elenco(P, k).flatMap((x, i) => (x.ia ? [[k, i]] : []))),
+  ...Object.keys(P.ia).map((p) => [p]),
+];
 /* CONTROLLI: ogni riga è una regola verificabile. grave = blocca, attenzione = da chiarire */
 export const controlli = (P, R) => {
   const c = [],
@@ -31,6 +37,27 @@ export const controlli = (P, R) => {
     'Indica una differenza che un concorrente non può copiare subito.',
   );
   a('idea', has(f.ricavo), 0, 'Modello di ricavo assente', 'Scrivi chi paga, per cosa e quando.');
+  a(
+    'idea',
+    f.vende,
+    0,
+    'Prodotto, servizio o mix?',
+    'Indica che cosa vendi: cambiano costi e ore di lavoro.',
+  );
+  a(
+    'idea',
+    P.ob.perdita !== null,
+    1,
+    'Perdita massima non indicata',
+    'Decidi ora, a mente fredda, quanto puoi perdere senza metterti in difficoltà.',
+  );
+  a(
+    'idea',
+    P.ob.reddito !== null && P.ob.ore !== null,
+    0,
+    'Obiettivi personali da completare',
+    'Indica il reddito che vuoi e le ore che hai: il piano deve servire a te.',
+  );
   a(
     'mercato',
     has(f.cliente, 30),
@@ -74,6 +101,20 @@ export const controlli = (P, R) => {
     1,
     'Nessuno ha ancora pagato',
     'Cerca un preordine, un acconto o una vendita di prova.',
+  );
+  a(
+    'mercato',
+    m.soglia > 0,
+    0,
+    'Prova senza una soglia',
+    'Prima di provare a vendere, scrivi quale risultato considererai un successo.',
+  );
+  a(
+    'mercato',
+    !(m.soglia > 0) || m.esito === null || m.esito >= m.soglia,
+    1,
+    'La prova non ha raggiunto la soglia',
+    'Non abbassare la soglia adesso: cambia cliente, offerta o prezzo e riprova.',
   );
   if (R.ok && num(m.potenziali) && num(m.freq)) {
     const q = (B.picco / m.freq / m.potenziali) * 100;
@@ -148,8 +189,25 @@ export const controlli = (P, R) => {
     'Tipi di rischio non valutati',
     `Controlla anche: ${rc.join(', ').toLowerCase()}.`,
   );
+  const sa = ri.filter((x) => x.i * x.p >= 12 && !x.a.trim());
+  a(
+    'rischi',
+    !sa.length,
+    0,
+    'Rischio alto senza segnale d’allarme',
+    sa.map((x) => x.n).join(', ') + '. Scrivi quale numero o fatto ti avvisa in tempo.',
+  );
   a('economico', R.ok, 1, 'Mancano prezzo o volumi', 'Compila almeno una linea di ricavo.');
   if (R.ok) {
+    const tipi = new Set(eco.linee.filter((l) => num(l.p) > 0).map((l) => l.c)),
+      detto = f.vende == 'Mix' ? ['Prodotto', 'Servizio'] : [f.vende];
+    a(
+      'economico',
+      !f.vende || (detto.length == tipi.size && detto.every((x) => tipi.has(x))),
+      0,
+      'Le linee di ricavo non corrispondono all’idea',
+      `Nell’idea hai scelto ${{ Prodotto: 'un prodotto', Servizio: 'un servizio', Mix: 'prodotti e servizi' }[f.vende]}. Controlla il tipo di ogni linea.`,
+    );
     const bad = eco.linee.filter((l) => num(l.p) > 0 && num(l.p) <= num(l.cv));
     a(
       'economico',
@@ -253,6 +311,29 @@ export const controlli = (P, R) => {
       'Decidi prima in quale mese ti fermi o cambi rotta.',
     );
   }
+  const limite = meseLimite(P, R),
+    limiteBase = meseLimite(P, R, 'base');
+  a(
+    'scenari',
+    !limiteBase,
+    1,
+    'Anche nel caso base superi la perdita massima',
+    `Succede al mese ${limiteBase}. Riduci investimenti, prestito o spese iniziali, oppure rivedi il limite.`,
+  );
+  a(
+    'scenari',
+    !limite,
+    1,
+    'Nel worst case superi la perdita massima',
+    `Succede al mese ${limite}. Decidi prima di quel mese se ridurre i costi o fermarti.`,
+  );
+  a(
+    'scenari',
+    !R.ok || (W.min >= 0 && !limite) || has(P.sc.piano, 30),
+    1,
+    'Manca il piano per il worst case',
+    'Scrivi cosa taglieresti, cosa rinvieresti e quando ti fermeresti.',
+  );
   const de = P.dec.filter((x) => x.n.trim()),
     dp = de.filter((x) => x.s != 'Presa'),
     dq = de.filter((x) => x.s == 'Presa' && !x.q.trim());
@@ -296,5 +377,49 @@ export const controlli = (P, R) => {
     'Ipotesi smentita',
     hs.map((x) => x.n).join(', ') + '. Aggiorna il piano di conseguenza.',
   );
+  const hf = hy.filter((x) => (x.e != 'Ipotesi' || x.s == 'Confermata') && !x.f.trim()),
+    hc = hy.filter((x) => x.e == 'Fatto' && x.s != 'Confermata'),
+    ia = daVerificare(P).length;
+  a(
+    'validazione',
+    !hf.length,
+    0,
+    'Fatti o stime senza fonte',
+    hf.map((x) => x.n).join(', ') + '. Senza una fonte resta un’ipotesi.',
+  );
+  a(
+    'validazione',
+    !hc.length,
+    0,
+    'Fatti non ancora confermati',
+    hc.map((x) => x.n).join(', ') + '. È un fatto solo se la verifica l’ha confermato.',
+  );
+  a(
+    'validazione',
+    !ia,
+    0,
+    'Proposte dell’IA da verificare',
+    `Sono ${ia}. Restano ipotesi finché non controlli la fonte o il calcolo.`,
+  );
+  for (const v of verifiche(P, R)) {
+    a(
+      v.s,
+      v.d != 'Proseguo' || v.ok || v.q.trim(),
+      1,
+      'Prosegui con una verifica non superata',
+      `${v.t} Scrivi perché vai avanti lo stesso.`,
+    );
+    if (v.k == 'critiche')
+      a(
+        v.s,
+        v.ok,
+        0,
+        'Il piano non ha ancora superato le critiche',
+        v.criteri
+          .filter(([ok]) => !ok)
+          .map(([, t]) => t)
+          .join(' '),
+      );
+  }
   return c;
 };

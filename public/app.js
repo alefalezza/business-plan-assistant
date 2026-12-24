@@ -3,12 +3,15 @@ import {
   CAT,
   DEF,
   ECO,
+  ETICHETTE,
   NOME,
   RCAT,
   SCH,
+  SCELTE,
   STEPS,
   SUG,
   TIPI,
+  VENDE,
   blank,
   clean,
   elenco,
@@ -16,7 +19,8 @@ import {
   norm,
 } from './dati.js';
 import { ec, esc, eur, n1, nf, num } from './formati.js';
-import { controlli } from './controlli.js';
+import { controlli, daVerificare } from './controlli.js';
+import { verifiche } from './verifiche.js';
 import { creaConsulente } from './consulente.js';
 
 const $ = (i) => document.getElementById(i);
@@ -110,13 +114,14 @@ const verdict = () => {
 
 /* CAMPI */
 const get = (p) => p.split('.').reduce((x, k) => x?.[k], P),
-  fid = (p) => 'f-' + p.replace(/\./g, '-');
+  fid = (p) => 'f-' + p.replace(/\./g, '-'),
+  segno = (p) => (P.ia[p] ? '<em class="ia">proposta IA, da verificare</em>' : '');
 const inp = (p, l, h = '', cls = '') =>
-  `<label class="${cls}" for="${fid(p)}">${l}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" value="${esc(get(p))}" autocomplete="off"></label>`;
+  `<label class="${cls}" for="${fid(p)}">${l}${segno(p)}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" value="${esc(get(p))}" autocomplete="off"></label>`;
 const area = (p, l, h) =>
-  `<label class="full" for="${fid(p)}">${l}<small>${h}</small><textarea id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
+  `<label class="full" for="${fid(p)}">${l}${segno(p)}<small>${h}</small><textarea id="${fid(p)}" data-p="${p}">${esc(get(p))}</textarea></label>`;
 const nin = (p, l, h = '', cls = '') =>
-  `<label class="${cls}" for="${fid(p)}">${l}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" data-n type="number" step="any" inputmode="decimal" value="${get(p) ?? ''}"></label>`;
+  `<label class="${cls}" for="${fid(p)}">${l}${segno(p)}${h ? `<small>${h}</small>` : ''}<input id="${fid(p)}" data-p="${p}" data-n type="number" step="any" inputmode="decimal" value="${get(p) ?? ''}"></label>`;
 const sel = (p, l, op, cls = '') =>
   `<label class="${cls}" for="${fid(p)}">${l}<select id="${fid(p)}" data-p="${p}">${op.map(([v, t]) => `<option value="${esc(v)}"${get(p) == v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const campo = (k, i, [c, l, t, w]) => {
@@ -134,20 +139,22 @@ const sintesi = {
   opp: (x) => `priorità ${x.i * x.p}`,
   risk: (x) => `peso ${x.i * x.p}${x.q.trim() ? '' : ', senza contromisura'}`,
   dec: (x) => x.s,
-  hyp: (x) => x.s,
+  hyp: (x) => `${x.e.toLowerCase()}, ${x.s.toLowerCase()}`,
+  crit: (x) => (x.q.trim() ? `risposta: ${x.e.toLowerCase()}` : 'senza risposta'),
   mob: (x) => x.s,
   linee: (x) => (num(x.p) ? `${n1.format(x.p)} €` : 'prezzo mancante'),
   fissi: (x) => `${eur(num(x.e))} al mese`,
   pers: (x) => `${eur(num(x.l))} lordi l’anno`,
   inv: (x) => `${eur(num(x.e))}, mese ${num(x.da)}`,
 };
-const titolo = (k, x) => `<b>${esc(x.n || 'Senza nome')}</b><span>${esc(sintesi[k](x))}</span>`;
+const titolo = (k, x) =>
+  `<b>${esc(x.n || 'Senza nome')}</b><span>${esc(sintesi[k](x))}</span>${x.ia ? '<em class="ia">proposta IA, da verificare</em>' : ''}`;
 const items = (k) =>
   `<div class="voci">${
     elenco(P, k)
       .map(
         (x, i) =>
-          `<details class="voce" data-v="${k}.${i}"${aperte.has(x) || !x.n ? ' open' : ''}><summary id="t-${k}-${i}">${titolo(k, x)}</summary><div class="item">${SCH[k].map((f) => campo(k, i, f)).join('')}<div class="azioni">${consulente.attivo && !ECO.includes(k) ? `<button class="btn" data-approfondisci="${k}.${i}">Approfondisci con l’IA</button>` : ''}<button class="btn del" data-del="${k}.${i}">Elimina</button></div></div></details>`,
+          `<details class="voce" data-v="${k}.${i}"${aperte.has(x) || !x.n ? ' open' : ''}><summary id="t-${k}-${i}">${titolo(k, x)}</summary><div class="item">${SCH[k].map((f) => campo(k, i, f)).join('')}<div class="azioni">${x.ia ? `<button class="btn" data-ver="${k}.${i}">Ho verificato</button>` : ''}${consulente.attivo && !ECO.includes(k) ? `<button class="btn" data-approfondisci="${k}.${i}">Approfondisci con l’IA</button>` : ''}<button class="btn del" data-del="${k}.${i}">Elimina</button></div></div></details>`,
       )
       .join('') || '<p class="lead">Ancora vuoto.</p>'
   }</div><button class="btn pri" data-add="${k}">Aggiungi ${NOME[k]}</button>`;
@@ -160,20 +167,34 @@ const quick = (k) => {
     : '';
 };
 const z = (n) => `<div data-z="${n}"></div>`;
+/** Riquadro di una verifica per proseguire: criteri aggiornati dal vivo, scelta e motivo. */
+const gate = (k, prima = '') =>
+  `<section class="gate">${z('gate-' + k)}<div class="g2">${prima}${sel(
+    `ver.${k}.d`,
+    'La tua scelta',
+    SCELTE.map((x) => [x, x]),
+    'full',
+  )}${area(`ver.${k}.q`, 'Perché', 'Il motivo della scelta, soprattutto se vai avanti senza aver superato la verifica.')}</div></section>`;
+const criteri = (v) =>
+  `<ul class="criteri">${v.criteri.map(([ok, t]) => `<li class="${ok ? 'si' : ''}"><b>${ok ? 'Sì' : 'No'}</b><span>${esc(t)}</span></li>`).join('')}</ul>`;
+const zGate = (k) => () => {
+  const v = verifiche(P, R).find((x) => x.k == k);
+  return `<h3>${v.t}</h3>${criteri(v)}<p>${v.ok ? 'Criteri superati: puoi proseguire.' : `Non ancora superata. Completa ciò che manca, oppure <a href="#${v.no[0]}">${v.no[1]}</a>.`}</p>`;
+};
 
 const MESE = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
 let extra = false;
 const VIEW = {
   idea: () =>
-    `<h2>Qual è l’idea?</h2><p class="lead">Scrivi come lo spiegheresti a un cliente. Le frasi vaghe finiscono tra i punti da rivedere.</p><div class="g2">${inp('f.nome', 'Nome del progetto')}${sel('tipo', 'Tipo di attività', Object.entries(TIPI))}${area('f.idea', 'L’idea in una frase', 'Cosa offri, a chi e dove.')}${area('f.problema', 'Problema', 'Quale difficoltà concreta ha oggi il cliente?')}${area('f.soluzione', 'Soluzione', 'Cosa riceve e perché risolve il problema?')}${area('f.differenza', 'Perché te', 'Cosa fai meglio delle alternative e perché è difficile da copiare?')}${area('f.ricavo', 'Come guadagni', 'Chi paga, per cosa e con quale frequenza?')}</div>`,
+    `<h2>Qual è l’idea?</h2><p class="lead">Scrivi come lo spiegheresti a un cliente. Le frasi vaghe finiscono tra i punti da rivedere.</p><div class="g2">${inp('f.nome', 'Nome del progetto')}${sel('tipo', 'Tipo di attività', Object.entries(TIPI))}${sel('f.vende', 'Che cosa vendi', VENDE, 'full')}${area('f.idea', 'L’idea in una frase', 'Cosa offri, a chi e dove.')}${area('f.problema', 'Problema', 'Quale difficoltà concreta ha oggi il cliente?')}${area('f.soluzione', 'Soluzione', 'Cosa riceve e perché risolve il problema?')}${area('f.differenza', 'Perché te', 'Cosa fai meglio delle alternative e perché è difficile da copiare?')}${area('f.ricavo', 'Come guadagni', 'Chi paga, per cosa e con quale frequenza?')}</div><h3>I tuoi obiettivi e limiti</h3><div class="g2">${nin('ob.reddito', 'Reddito mensile che vuoi (€)', 'Netto, quando l’attività è a regime.')}${nin('ob.ore', 'Ore a settimana che puoi dedicare')}${nin('ob.perdita', 'Perdita massima che accetti (€)', 'La somma che puoi perdere senza metterti in difficoltà. L’app la confronta con il worst case.', 'full')}</div>`,
   mercato: () =>
-    `<h2>Chi compra, e come lo sai?</h2><p class="lead">Qui contano le prove: conversazioni, preordini e vendite valgono più delle stime.</p><div class="g2">${area('f.cliente', 'Cliente tipo', 'Chi è, dove si trova, cosa usa oggi al posto della tua offerta.')}${nin('m.potenziali', 'Clienti potenziali', 'Quanti ce ne sono nella tua area.')}${nin('m.freq', 'Acquisti al mese per cliente', 'Per esempio 4 se compra ogni settimana, 0,1 se compra circa una volta l’anno.')}${nin('m.prezzoConc', 'Prezzo tipico dei concorrenti (€)', 'Per un acquisto simile al tuo.')}</div><h3>Concorrenti e alternative</h3>${items('comp')}<h3>Prove raccolte</h3><div class="g2">${nin('m.interviste', 'Potenziali clienti ascoltati')}${nin('m.paganti', 'Clienti che hanno già pagato o prenotato')}${area('m.prove', 'Cosa hai imparato', 'Fatti e numeri, con la fonte.')}</div>${z('quota')}`,
+    `<h2>Chi compra, e come lo sai?</h2><p class="lead">Qui contano le prove: conversazioni, preordini e vendite valgono più delle stime.</p><div class="g2">${area('f.cliente', 'Cliente tipo', 'Chi è, dove si trova, cosa usa oggi al posto della tua offerta.')}${nin('m.potenziali', 'Clienti potenziali', 'Quanti ce ne sono nella tua area.')}${nin('m.freq', 'Acquisti al mese per cliente', 'Per esempio 4 se compra ogni settimana, 0,1 se compra circa una volta l’anno.')}${nin('m.prezzoConc', 'Prezzo tipico dei concorrenti (€)', 'Per un acquisto simile al tuo.')}</div><h3>Concorrenti e alternative</h3>${items('comp')}<h3>Prove raccolte</h3><div class="g2">${area('m.prova', 'Prova economica della domanda', 'Per esempio un campione, un servizio pilota, una pagina di prenotazione o un preventivo reale.')}${nin('m.soglia', 'Risultato minimo', 'Fissalo prima di iniziare: quanti sì ti servono?')}${nin('m.esito', 'Risultato ottenuto', 'Nella stessa unità del minimo.')}${nin('m.interviste', 'Potenziali clienti ascoltati')}${nin('m.paganti', 'Clienti che hanno già pagato o prenotato')}${area('m.prove', 'Cosa hai imparato', 'Fatti e numeri, con la fonte.')}</div>${z('quota')}${gate('domanda')}`,
   asset: () =>
     `<h2>Su cosa puoi contare?</h2><p class="lead">Elenca ciò che hai già e ciò che devi procurarti. Le aree bordate in arancione sono scoperte.</p>${z('cover')}${items('asset')}${quick('asset')}`,
   opportunita: () =>
     `<h2>Dove puoi crescere?</h2><p class="lead">La priorità è impatto per probabilità, da 1 a 25.</p>${z('oppbars')}${items('opp')}${quick('opp')}`,
   rischi: () =>
-    `<h2>Cosa può andare storto?</h2><p class="lead">I rischi in alto a destra pesano di più e vogliono una contromisura.</p>${z('matrix')}<div style="height:24px"></div>${items('risk')}${quick('risk')}`,
+    `<h2>Cosa può andare storto?</h2><p class="lead">I rischi in alto a destra pesano di più e vogliono una contromisura e un segnale d’allarme.</p>${z('matrix')}<div style="height:24px"></div>${items('risk')}${quick('risk')}`,
   economico: () =>
     `<h2>I conti tornano?</h2><p class="lead">Questo è il caso base, mese per mese per 36 mesi. Importi senza IVA.</p>${z('kpi')}
 <h3>Cosa vendi</h3>${items('linee')}
@@ -202,12 +223,12 @@ const VIEW = {
       ['d', 'Ritardo dell’avvio (mesi)'],
       ['gg', 'Giorni in più per incassare'],
     ];
-    return `<h2>E se va male? E se va bene?</h2><p class="lead">Ogni scenario cambia le ipotesi del caso base. I valori iniziali sono una proposta: adattali alla tua attività.</p><div class="leg"><span style="--c:var(--w)">Worst case</span><span style="--c:var(--b)">Caso base</span><span style="--c:var(--g)">Best case</span></div><div class="chart" id="chart"></div><h3>Confronto</h3>${z('cmp')}<h3>Variazioni rispetto al caso base</h3><div class="scroll"><table><thead><tr><th>Ipotesi</th><th>Worst</th><th>Best</th></tr></thead><tbody>${row.map(([k, l]) => `<tr><td>${l}</td>${['worst', 'best'].map((s) => `<td><input id="${fid(`sc.${s}.${k}`)}" aria-label="${l}, ${s} case" data-p="sc.${s}.${k}" data-n type="number" step="any" value="${P.sc[s][k] ?? ''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>Quale ipotesi pesa di più</h3><p class="lead" style="margin-top:0">Quanta cassa perdi dopo 36 mesi se una sola voce peggiora del 10%.</p>${z('sens')}`;
+    return `<h2>E se va male? E se va bene?</h2><p class="lead">Ogni scenario cambia le ipotesi del caso base. I valori iniziali sono una proposta: adattali alla tua attività.</p><div class="leg"><span style="--c:var(--w)">Worst case</span><span style="--c:var(--b)">Caso base</span><span style="--c:var(--g)">Best case</span></div><div class="chart" id="chart"></div><h3>Confronto</h3>${z('cmp')}<h3>Variazioni rispetto al caso base</h3><div class="scroll"><table><thead><tr><th>Ipotesi</th><th>Worst</th><th>Best</th></tr></thead><tbody>${row.map(([k, l]) => `<tr><td>${l}</td>${['worst', 'best'].map((s) => `<td><input id="${fid(`sc.${s}.${k}`)}" aria-label="${l}, ${s} case" data-p="sc.${s}.${k}" data-n type="number" step="any" value="${P.sc[s][k] ?? ''}"></td>`).join('')}</tr>`).join('')}</tbody></table></div><h3>Quale ipotesi pesa di più</h3><p class="lead" style="margin-top:0">Quanta cassa perdi dopo 36 mesi se una sola voce peggiora del 10%.</p>${z('sens')}<h3>Quanto puoi perdere</h3>${z('perdita')}<div class="g2">${area('sc.piano', 'Cosa fai se si avvicina il worst case', 'Cosa tagli, cosa rinvii, a chi chiedi denaro e in quale momento ti fermi.')}</div>${gate('conti')}`;
   },
   decisioni: () =>
     `<h2>Cosa hai deciso, e perché?</h2><p class="lead">Registra le scelte, le alternative scartate e cosa ti farebbe cambiare idea. Così le ritrovi quando le condizioni cambiano.</p>${items('dec')}`,
   validazione: () =>
-    `<h2>Cosa devi ancora dimostrare?</h2><p class="lead">Scrivi le ipotesi che reggono il piano e verifica per prime quelle decisive.</p>${items('hyp')}<h3>Tutti i punti da rivedere</h3>${z('all')}`,
+    `<h2>Cosa devi ancora dimostrare?</h2><p class="lead">Il registro raccoglie le affermazioni da cui dipende il piano. È un fatto se hai una prova, una stima se hai un calcolo, un’ipotesi se è solo un’idea tua o dell’IA. Verifica per prime quelle decisive.</p>${z('registro')}${items('hyp')}${z('ia')}<h3>Critiche ricevute</h3><p class="lead" style="margin-top:0">Fai leggere il <a href="#riepilogo">riepilogo</a> ad almeno tre persone: un esperto del settore, un commercialista e uno scettico. Le critiche simulate dall’IA aiutano a prepararti, ma non contano come lettori.</p>${items('crit')}${gate('critiche', nin('ver.critiche.n', 'Persone che hanno criticato il piano', '', 'full') + area('f.richiesta', 'La richiesta in una frase', 'Che cosa chiedi, per farne che cosa e che cosa offri in cambio.'))}<h3>Tutti i punti da rivedere</h3>${z('all')}`,
   riepilogo: () =>
     `<h2>Il piano in una pagina</h2><p class="lead">Si aggiorna da solo con quello che scrivi nei passi precedenti.</p><div class="chips" style="margin-bottom:28px"><button class="btn pri" data-x="stampa">Stampa o salva in PDF</button><button class="btn" data-x="csv">Scarica i conti mensili</button><button class="btn" data-x="json">Scarica una copia del piano</button><button class="btn" data-x="copy">Copia il testo</button><span><input type="file" id="imp" class="vh" accept=".json,application/json"><label for="imp" class="btn">Carica una copia</label></span></div>${z('doc')}`,
 };
@@ -283,6 +304,39 @@ const confronto = (x, scenario) =>
   ['Interno', 'Esterno'].map((s) => costoAlternativa(P.eco, x, s, P.sc[scenario]).economico);
 const migliore = (i, e) => (Math.abs(i - e) < 1 ? 'pari' : i < e ? 'interno' : 'esterno');
 const Z = {
+  'gate-domanda': zGate('domanda'),
+  'gate-conti': zGate('conti'),
+  'gate-critiche': zGate('critiche'),
+  perdita: () => {
+    if (!R.ok) return no;
+    const max = P.ob.perdita;
+    return `<p class="lead" style="margin-top:0">Capitale versato più debito da restituire, meno la cassa rimasta, nel mese peggiore. Non conta quanto ricaveresti dai beni usati, i crediti da incassare e le fatture o imposte ancora da pagare.</p><div class="figs">${SCENARI.map(([l, k]) => `<div>${l}<strong>${eur(R[k].perdita)}</strong></div>`).join('')}<div>La tua perdita massima<strong>${max === null ? 'da indicare' : eur(max)}</strong></div></div>`;
+  },
+  registro: () => {
+    const a = P.hyp.filter((x) => x.n.trim()),
+      n = (e) => a.filter((x) => x.e == e).length;
+    return a.length
+      ? `<div class="figs">${[
+          ['Fatti', 'Fatto'],
+          ['Stime', 'Stima'],
+          ['Ipotesi', 'Ipotesi'],
+        ]
+          .map(([l, e]) => `<div>${l}<strong>${n(e)}</strong></div>`)
+          .join('')}</div>`
+      : '';
+  },
+  ia: () => {
+    const a = daVerificare(P);
+    return a.length
+      ? `<h3>Proposte dell’IA da verificare</h3><p class="lead" style="margin-top:0">Sono nel piano, ma restano ipotesi. Controlla la fonte o il calcolo, poi confermale.</p><ul class="daver">${a
+          .map(([k, i]) =>
+            i === undefined
+              ? `<li><span><b>${esc(ETICHETTE[k])}</b>${esc(get(k))}</span><button class="btn" data-ver="${k}">Ho verificato</button></li>`
+              : `<li><span><b>${esc(elenco(P, k)[i].n || 'Senza nome')}</b>${esc(NOME[k])}</span><button class="btn" data-ver="${k}.${i}">Ho verificato</button></li>`,
+          )
+          .join('')}</ul>`
+      : '';
+  },
   quota: () => {
     const m = P.m;
     return R.ok && num(m.potenziali) && num(m.freq)
@@ -380,17 +434,39 @@ const report = () => {
   return `<article class="doc" id="report"><h2>${esc(f.nome || 'Piano senza nome')}</h2>${P.esempio ? '<p>Esempio inventato: i dati non sono reali.</p>' : ''}<p style="font-size:18px;margin-top:10px">${esc(verdict())}</p>
 <h3>Idea</h3>${dl([
     ['In una frase', f.idea],
+    ['Che cosa vende', f.vende && VENDE.find(([v]) => v == f.vende)[1]],
     ['Problema', f.problema],
     ['Soluzione', f.soluzione],
     ['Perché noi', f.differenza],
     ['Ricavi', f.ricavo],
+    ['Richiesta', f.richiesta],
   ])}
+<h3>Obiettivi e limiti</h3>${dl([
+    ['Reddito desiderato', P.ob.reddito === null ? '' : `${eur(P.ob.reddito)} netti al mese`],
+    ['Tempo disponibile', P.ob.ore === null ? '' : `${n1.format(P.ob.ore)} ore a settimana`],
+    [
+      'Perdita massima',
+      P.ob.perdita === null
+        ? ''
+        : `${eur(P.ob.perdita)}${R.ok ? `. Perdita possibile nel worst case: ${eur(R.worst.perdita)}` : ''}`,
+    ],
+  ])}
+<h3>Verifiche per proseguire</h3>${verifiche(P, R)
+    .map(
+      (v) =>
+        `<p><b>${v.t}</b> ${v.ok ? 'Criteri superati.' : 'Non ancora superata.'} Scelta: ${v.d.toLowerCase()}${v.q ? `. ${esc(v.q)}` : ''}</p>${criteri(v)}`,
+    )
+    .join('')}
 <h3>Clienti e mercato</h3>${dl([
     ['Cliente tipo', f.cliente],
     ['Clienti potenziali', m.potenziali != null ? nf.format(m.potenziali) : ''],
     [
       'Prove',
       [
+        m.prova,
+        m.soglia != null
+          ? `Soglia della prova: ${n1.format(m.soglia)}, risultato: ${m.esito == null ? 'da inserire' : n1.format(m.esito)}`
+          : '',
         m.interviste != null ? `${m.interviste} potenziali clienti ascoltati` : '',
         m.paganti != null ? `${m.paganti} hanno pagato o prenotato` : '',
         m.prove,
@@ -402,7 +478,7 @@ const report = () => {
 <h3>Concorrenti e alternative</h3>${ul(nn(P.comp), (x) => `<b>${esc(x.n)}</b>${x.pr ? ', prezzi: ' + esc(x.pr) : ''}${x.d ? '. Punti deboli: ' + esc(x.d) : ''}. ${x.q ? 'Perché noi: ' + esc(x.q) : 'Confronto da completare'}`)}
 <h3>Asset</h3>${ul(nn(P.asset), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())})${x.q ? ': ' + esc(x.q) : ''}`)}
 <h3>Opportunità</h3>${ul(by(P.opp), (x) => `<b>${esc(x.n)}</b>, priorità ${x.i * x.p} su 25, prova: ${esc(x.e.toLowerCase())}${x.q ? '. ' + esc(x.q) : ''}`)}
-<h3>Rischi</h3>${ul(by(P.risk), (x) => `<b>${esc(x.n)}</b>, peso ${x.i * x.p} su 25. ${x.q ? 'Contromisura: ' + esc(x.q) : 'Contromisura da definire'}`)}
+<h3>Rischi</h3>${ul(by(P.risk), (x) => `<b>${esc(x.n)}</b>, peso ${x.i * x.p} su 25. ${x.q ? 'Contromisura: ' + esc(x.q) : 'Contromisura da definire'}${x.a ? '. Segnale d’allarme: ' + esc(x.a) : ''}`)}
 <h3>Piano economico</h3>${R.ok ? annual() : no}<h3>Worst, base e best case</h3>${
     R.ok
       ? cmp() +
@@ -420,9 +496,11 @@ const report = () => {
           .join(', ')}.</p>`
       : no
   }
+<h3>Se si avvicina il worst case</h3><p>${esc(P.sc.piano || 'Da completare.')}</p>
 <h3>Fare o comprare</h3>${ul(nn(P.eco.mob), (x) => `<b>${esc(x.n)}</b>: ${esc(x.s.toLowerCase())}${R.ok ? `. Conviene: ${SCENARI.map(([l, k]) => `${migliore(...confronto(x, k))} nel ${l.toLowerCase()}`).join(', ')}` : ''}${x.q ? '. ' + esc(x.q) : ''}`)}
 <h3>Decisioni</h3>${ul(nn(P.dec), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())}${x.d ? ', ' + esc(x.d) : ''})${x.q ? '. Motivo: ' + esc(x.q) : ''}${x.a ? '. Alternative scartate: ' + esc(x.a) : ''}`)}
-<h3>Ipotesi da verificare</h3>${ul(nn(P.hyp), (x) => `<b>${esc(x.n)}</b> (${esc(x.s.toLowerCase())})${x.q ? '. Prova: ' + esc(x.q) : ''}${x.k ? '. Confermata se: ' + esc(x.k) : ''}`)}
+<h3>Registro delle ipotesi</h3>${ul(nn(P.hyp), (x) => `<b>${esc(x.n)}</b> (${esc(x.e.toLowerCase())}, ${esc(x.s.toLowerCase())})${x.f ? '. Fonte: ' + esc(x.f) : ''}${x.q ? '. Prova: ' + esc(x.q) : ''}${x.k ? '. Confermata se: ' + esc(x.k) : ''}`)}
+<h3>Critiche e risposte</h3>${ul(nn(P.crit), (x) => `<b>${esc(x.n)}</b> (${esc(x.c.toLowerCase())}). ${x.q ? `Risposta, ${esc(x.e.toLowerCase())}: ${esc(x.q)}` : 'Risposta da scrivere'}`)}${daVerificare(P).length ? `<p>Il piano contiene ${daVerificare(P).length} proposte dell’IA non ancora verificate.</p>` : ''}
 <h3>Punti da rivedere</h3>${o.length ? `<ul class="find">${flist(o)}</ul>` : '<p>Nessun punto aperto.</p>'}</article>`;
 };
 
@@ -598,16 +676,19 @@ const applica = (prop) => {
     const parti = prop.riferimento.split('.'),
       ultimo = parti.pop();
     parti.reduce((x, y) => x[y], P)[ultimo] = prop.voce.valore;
+    P.ia[prop.riferimento] = true;
   } else {
-    const a = elenco(P, prop.sezione);
+    // Registro e critiche hanno già la loro etichetta; le altre voci restano segnate finché non le verifichi.
+    const a = elenco(P, prop.sezione),
+      ia = !['hyp', 'crit'].includes(prop.sezione);
     if (prop.azione == 'aggiungi') {
       const vuota = a.findIndex((x) => !x.n.trim());
       if (vuota >= 0) a.splice(vuota, 1);
-      a.push(clean(prop.sezione, { ...DEF[prop.sezione], ...prop.voce }));
+      a.push(clean(prop.sezione, { ...DEF[prop.sezione], ...prop.voce, ia }));
     } else {
       const x = a.find((y) => y.n.trim().toLowerCase() == prop.riferimento.trim().toLowerCase());
       if (!x) return null;
-      Object.assign(x, clean(prop.sezione, { ...x, ...prop.voce }));
+      Object.assign(x, clean(prop.sezione, { ...x, ...prop.voce, ia }));
     }
   }
   dirty();
@@ -633,6 +714,7 @@ const consulente = creaConsulente({
       meseCassaMinima: x.minM,
       primoAnnoInUtile: x.utile,
       cassaDopo36Mesi: Math.round(x.finale),
+      perditaPossibile: Math.round(x.perdita),
     });
     return R.ok ? { worst: s(R.worst), base: s(R.base), best: s(R.best) } : null;
   },
@@ -702,6 +784,10 @@ document.addEventListener('input', (e) => {
     ultimo = k.pop();
   k.reduce((x, y) => x[y], P)[ultimo] =
     'n' in t.dataset ? (t.value === '' || !isFinite(t.value) ? null : Number(t.value)) : t.value;
+  if (P.ia[p]) {
+    delete P.ia[p]; // valore riscritto a mano
+    t.closest('label')?.querySelector('.ia')?.remove();
+  }
   dirty();
   live();
 });
@@ -781,6 +867,24 @@ document.addEventListener('click', (e) => {
     dirty();
     draw();
     toast('Aggiunto. Apri la voce per completare i dettagli.');
+  } else if (d.ver) {
+    const pl = P,
+      [k, i] = d.ver.split('.'),
+      voce = Object.hasOwn(SCH, k) && elenco(P, k)[i];
+    const segna = (ia) => {
+      if (voce) ia ? (voce.ia = true) : delete voce.ia;
+      else if (ia) pl.ia[d.ver] = true;
+      else delete pl.ia[d.ver];
+      if (P == pl) {
+        dirty();
+        draw();
+      } else {
+        pl.upd = Date.now();
+        push(pl);
+      }
+    };
+    segna(false);
+    toast('Segnata come verificata.', () => segna(true));
   } else if (d.approfondisci) {
     const [k, i] = d.approfondisci.split('.');
     consulente.approfondisci(k, P[k][i]);

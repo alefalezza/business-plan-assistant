@@ -14,6 +14,7 @@
   --b: light-dark(#1a7fc2, #2f93d6);
   --g: light-dark(#12936a, #1fa57a);
   --bad: light-dark(#b3261e, #ff9a8f);
+  --ok: light-dark(#0b6b4c, #5fd3a6);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -939,4 +940,76 @@ td small {
   font-weight: 400;
   color: var(--mut);
 }
-@page { margin: 16mm }
+@page {
+  margin: 16mm;
+}
+
+/* Verifiche per proseguire e proposte dell'IA */
+.gate {
+  margin-top: 40px;
+  padding: 20px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.gate h3 {
+  margin-top: 0;
+}
+.criteri,
+.daver {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+}
+.criteri li {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.criteri li b {
+  flex: 0 0 28px;
+  color: var(--bad);
+}
+.criteri li.si b {
+  color: var(--ok);
+}
+.gate a,
+.lead a {
+  color: inherit;
+}
+.daver li {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.daver li b {
+  display: block;
+}
+.daver li span {
+  overflow-wrap: anywhere;
+}
+.daver li .btn {
+  flex: none;
+}
+em.ia {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--acc);
+  border-radius: 4px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+@media print {
+  .criteri li {
+    break-inside: avoid;
+  }
+}
+.gate [data-z],
+[data-z='perdita'],
+[data-z='registro'] {
+  margin-bottom: 20px;
+}

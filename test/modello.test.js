@@ -133,3 +133,9 @@ test('l’esempio dell’app dà gli stessi risultati del foglio', () => {
   for (const s of ['worst', 'base', 'best'])
     vicino(calc(P.eco, P.sc[s]).finale, caso.attesi[s].cassa_mensile[35], s);
 });
+
+test('perdita possibile: capitale più debito residuo meno la cassa', () => {
+  const eco = { open: 1, linee: [], fissi: [{ e: 100, da: 1 }], pers: [], inv: [], cap: 1000, fin: 5000 };
+  const r = calc({ ...eco, tasso: 0, mesi: 60 });
+  vicino(r.perdita, 3600, 'il prestito non è una perdita finché resta in cassa');
+});

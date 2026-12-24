@@ -1,6 +1,6 @@
 # Assistente business plan
 
-Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, ipotesi da verificare e riepilogo.
+Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, registro delle ipotesi e riepilogo. Tre verifiche aiutano a decidere se proseguire, correggere o fermarsi.
 
 ## Avvio su Windows
 
@@ -37,6 +37,7 @@ I piani sono in un file SQLite nel volume Docker `business-plan_dati`. Dal riepi
 |---|---|
 | `public/modello.js` | Calcolo economico: conto economico, cassa, scenari, fare o comprare |
 | `public/controlli.js` | Regole che segnalano punti deboli e mancanti |
+| `public/verifiche.js` | Le tre verifiche per proseguire: domanda, conti, critiche |
 | `public/dati.js` | Struttura del piano, suggerimenti pronti, esempio inventato |
 | `public/consulente.js` | Pannello del consulente e proposte da accettare |
 | `public/app.js` | Schermate ed eventi |

@@ -1,5 +1,5 @@
 /* Pannello del consulente IA: conversazione, azioni guidate e proposte da accettare. */
-import { ECO, NOME, SCH, STEPS } from './dati.js';
+import { ECO, ETICHETTE, NOME, SCH, STEPS } from './dati.js';
 import { esc } from './formati.js';
 
 /** Azioni per passo: [etichetta, richiesta, cerca sul web] */
@@ -19,6 +19,10 @@ const AZIONI = {
     ],
   ],
   mercato: [
+    [
+      'Prepara le interviste',
+      'Prepara una traccia di sette domande per parlare con i potenziali clienti. Chiedi cosa hanno fatto e speso finora, non se l’idea piace. Poi proponi una prova economica della domanda e la soglia da raggiungere, da fissare prima di iniziare.',
+    ],
     [
       'Cerca concorrenti',
       'Cerca sul web concorrenti reali della mia attività, partendo dalla zona indicata nel piano. Per ognuno indica prezzi, punti di forza e punti deboli solo se li trovi, e proponili come concorrenti da aggiungere.',
@@ -65,11 +69,11 @@ const AZIONI = {
   rischi: [
     [
       'Trova rischi che mi sfuggono',
-      'Proponi cinque rischi specifici della mia attività non ancora elencati, con impatto, probabilità e una contromisura.',
+      'Proponi cinque rischi specifici della mia attività non ancora elencati, con impatto, probabilità, una contromisura e un segnale d’allarme misurabile.',
     ],
     [
       'Proponi soluzioni',
-      'Per i rischi più pesanti, e per quelli senza contromisura, proponi soluzioni concrete con costo indicativo e aggiorna le voci.',
+      'Per i rischi più pesanti, e per quelli senza contromisura, proponi soluzioni concrete con costo indicativo e, dove manca, un segnale d’allarme misurabile. Aggiorna le voci.',
     ],
     [
       'Immagina il fallimento',
@@ -102,7 +106,7 @@ const AZIONI = {
     ],
     [
       'Piano per il worst case',
-      'Prepara un piano d’azione se si avvicina il worst case: tre segnali da controllare nei primi mesi, con una soglia, e cosa fare per ognuno. Aggiungi le scelte come decisioni da prendere.',
+      'Prepara un piano d’azione se si avvicina il worst case: tre segnali da controllare nei primi mesi, con una soglia, e cosa fare per ognuno. Tieni conto della perdita massima indicata. Proponi il testo per il campo sc.piano e aggiungi le scelte come decisioni da prendere.',
     ],
   ],
   decisioni: [
@@ -117,6 +121,10 @@ const AZIONI = {
   ],
   validazione: [
     [
+      'Fammi le domande scomode',
+      'Leggi il piano come farebbero una banca, un esperto del settore e uno scettico. Proponi le cinque critiche più difficili come voci della sezione crit, senza scrivere la risposta al posto mio.',
+    ],
+    [
       'Trova ipotesi nascoste',
       'Quali cose sto dando per scontate? Proponi le ipotesi da verificare da cui dipende il piano, con una prova economica e una soglia misurabile.',
     ],
@@ -127,45 +135,16 @@ const AZIONI = {
   ],
   riepilogo: [
     [
+      'Scrivi la richiesta',
+      'Proponi una frase per la richiesta: che cosa chiedo, per farne che cosa e che cosa offro in cambio, usando solo i numeri del piano.',
+    ],
+    [
       'Parere da finanziatore',
       'Leggi tutto il piano come un finanziatore prudente: cosa convince, cosa no, cosa vorresti vedere prima di dare soldi.',
     ],
     ['Prossime tre mosse', 'Quali sono le tre mosse più urgenti? Sii concreto.'],
   ],
 };
-
-/** Campi del piano, fuori dagli elenchi, che il consulente può proporre di cambiare. */
-const ETICHETTE = {
-  'f.idea': 'L’idea in una frase',
-  'f.problema': 'Problema',
-  'f.soluzione': 'Soluzione',
-  'f.differenza': 'Perché te',
-  'f.ricavo': 'Come guadagni',
-  'f.cliente': 'Cliente tipo',
-  'm.prove': 'Cosa hai imparato',
-  'm.potenziali': 'Clienti potenziali',
-  'm.freq': 'Acquisti al mese per cliente',
-  'm.prezzoConc': 'Prezzo tipico dei concorrenti (€)',
-  'eco.open': 'Mese in cui inizi a vendere',
-  'eco.cap': 'Capitale proprio (€)',
-  'eco.fin': 'Finanziamento (€)',
-  'eco.gcli': 'Giorni per incassare',
-  'eco.gfor': 'Giorni per pagare i fornitori',
-  'eco.comm': 'Commissioni sulle vendite (%)',
-  'eco.scorta': 'Scorta iniziale (€)',
-};
-for (const s of ['worst', 'best'])
-  for (const [k, l] of Object.entries({
-    p: 'prezzo (%)',
-    v: 'volumi (%)',
-    g: 'velocità di crescita (%)',
-    cv: 'costi variabili (%)',
-    f: 'spese fisse e personale (%)',
-    i: 'investimenti (%)',
-    d: 'ritardo (mesi)',
-    gg: 'giorni in più per incassare',
-  }))
-    ETICHETTE[`sc.${s}.${k}`] = `${s == 'worst' ? 'Worst' : 'Best'} case, ${l}`;
 
 const numero = (v) => {
   const t = String(v).replace(/[€%\s]/g, '');
@@ -184,7 +163,7 @@ export function verifica(p) {
   };
   if (p?.sezione == 'campo') {
     if (!Object.hasOwn(ETICHETTE, base.riferimento) || !campi.length) return null;
-    const testo = base.riferimento.startsWith('f.') || base.riferimento == 'm.prove';
+    const testo = /^f\.|^m\.prov[ae]$|^sc\.piano$/.test(base.riferimento);
     const valore = testo ? String(campi[0].valore) : numero(campi[0].valore);
     return valore === null ? null : { ...base, azione: 'modifica', voce: { valore } };
   }
@@ -196,6 +175,14 @@ export function verifica(p) {
     const v = t == 'x' ? numero(x.valore) : String(x.valore);
     if (v === null || (Array.isArray(t) && !t.some((o) => o[0] == v))) continue;
     voce[c] = v;
+  }
+  // Ciò che arriva dall'IA resta un'ipotesi finché la persona non lo verifica.
+  if (p.sezione == 'hyp' || p.sezione == 'crit') {
+    delete voce.e;
+    if (voce.s == 'Confermata') delete voce.s;
+    if (Object.keys(voce).length && (p.azione == 'aggiungi' || voce.n || voce.f || voce.q))
+      voce.e = 'Ipotesi';
+    if (p.sezione == 'crit' && p.azione == 'aggiungi') voce.c = 'Simulazione IA';
   }
   if (p.azione == 'aggiungi' ? !voce.n?.trim() : !base.riferimento || !Object.keys(voce).length) return null;
   return { ...base, voce };
@@ -472,6 +459,7 @@ export function creaConsulente({ piano, passo, aperti, risultati, applica, salva
         risk: 'Quali sono le cause, i segnali che lo anticipano e due o tre soluzioni con costo indicativo?',
         dec: 'Confronta le alternative con vantaggi, svantaggi e costi, poi dimmi quale sceglieresti.',
         hyp: 'Come posso verificarla in modo rapido ed economico, e quale risultato la confermerebbe?',
+        crit: 'Quanto è fondata questa critica e quale fatto o calcolo mi serve per rispondere?',
       }[k];
       chiedi(
         `Approfondiamo “${x.n || 'senza nome'}” (${NOME[k]}). ${domanda} Alla fine proponi come aggiornare la voce.`,

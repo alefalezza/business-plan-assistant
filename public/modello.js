@@ -191,7 +191,9 @@ export function calc(eco, scenario = {}) {
     const pagate = daPagare[m] || 0;
     senzaFondi += gestione - pagate - spesa;
     cassa += gestione - pagate - spesa - int - quota + (m == 1 ? cap + fin : 0);
-    Object.assign(riga, { pagate, netto: riga.ebt - riga.tax, cassa, senzaFondi, debito });
+    // Se ti fermi qui: capitale versato più debito residuo, meno la cassa rimasta.
+    const perdita = cap + debito - cassa;
+    Object.assign(riga, { pagate, netto: riga.ebt - riga.tax, cassa, senzaFondi, debito, perdita });
     righe.push(riga);
   }
 
@@ -231,6 +233,7 @@ export function calc(eco, scenario = {}) {
     manca: Math.max(0, -peggiore.cassa),
     utile, // primo anno da cui il risultato resta positivo
     finale: righe[MESI - 1].cassa,
+    perdita: Math.max(0, ...righe.map((x) => x.perdita)), // la più alta nei 36 mesi
     fabbisogno: Math.max(0, -Math.min(...righe.map((x) => x.senzaFondi))),
     picco: Math.max(...righe.map((x) => x.vol)),
   };
