@@ -107,7 +107,7 @@ test('un’eliminazione fallita si ritenta, e si può annullare', async () => {
   const a = addPlan('A');
   await elapse(600);
   server.broken = true;
-  store.remove(examplePlan);
+  store.remove(a);
   await elapse(10);
   assert.equal(saved(a), 'A');
   server.broken = false;
@@ -116,12 +116,16 @@ test('un’eliminazione fallita si ritenta, e si può annullare', async () => {
 
   const b = addPlan('B');
   await elapse(600);
-  const undo = store.remove(examplePlan);
+  const { updatedAt } = b;
+  const undo = store.remove(b);
+  assert.equal(store.hasOpenPlan, false);
   await elapse(10);
   assert.equal(saved(b), undefined);
   undo();
   await elapse(600);
   assert.equal(saved(b), 'B');
+  assert.equal(store.hasOpenPlan, true);
+  assert.equal(b.updatedAt, updatedAt);
 });
 
 test('due schede sullo stesso piano: il conflitto si vede e decide la persona', async () => {

@@ -67,11 +67,19 @@ export const test = base.extend<{ address: string; app: Page }>({
 });
 
 export const createPlan = async (page: Page, name: string) => {
-  await page.getByRole('button', { name: 'Nuovo piano' }).click();
+  await page.getByRole('button', { name: 'Nuovo progetto' }).click();
   await page.getByRole('dialog').getByLabel('Nome del progetto').fill(name);
-  await page.getByRole('button', { name: 'Crea il piano' }).click();
+  await page.getByRole('button', { name: 'Crea il progetto' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 };
+/** Card di un progetto nella dashboard. */
+export const card = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name });
+export const enter = async (page: Page, name: string) => {
+  await card(page, name).getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+};
+export const EXAMPLE = 'Orto in Cassetta';
+export const toDashboard = (page: Page) => page.getByRole('link', { name: 'Dashboard' }).click();
 export const goTo = (page: Page, step: string) =>
   page.getByRole('navigation').getByRole('link', { name: step }).click();
 export const saved = (page: Page) =>

@@ -1,16 +1,14 @@
-/* Struttura della pagina: testata, navigazione, passo aperto, punti da rivedere e finestre. */
+/* La pagina: dashboard, oppure progetto con testata, navigazione, passo aperto e punti da rivedere. */
 import { html, nothing, type TemplateResult } from 'lit-html';
-import { live } from 'lit-html/directives/live.js';
-import { examplePlan } from '../../shared/content/example.ts';
 import { SCENARIOS } from '../../shared/domain/levers.ts';
 import { verdict } from '../../shared/domain/verdict.ts';
 import { euro } from '../../shared/formatting.ts';
-import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../shared/schema/plan.ts';
 import { STEPS, type Step } from '../../shared/steps.ts';
 import { advisorPanel } from '../advisor/panel.ts';
-import type { App } from '../app.ts';
+import { type App, DASHBOARD } from '../app.ts';
 import { issueList } from '../components/common.ts';
 import { assetsView } from './assets.ts';
+import { createDashboardView } from './dashboard.ts';
 import { decisionsView } from './decisions.ts';
 import { createEconomicsView } from './economics.ts';
 import { ideaView } from './idea.ts';
@@ -33,36 +31,9 @@ const VIEWS: Record<Step, (app: App) => TemplateResult> = {
   validation: validationView,
   summary: summaryView,
 };
-const OPEN_EXAMPLE = '+example';
+const dashboardView = createDashboardView();
 /** Passi che riassumono tutto il piano: mostrano solo i punti critici, di ogni passo. */
 const SUMMARY_STEPS: readonly Step[] = ['validation', 'summary'];
-
-const planName = (plan: Plan) =>
-  (plan.idea.name || 'Piano senza nome') + (plan.isExample ? ' (esempio)' : '');
-const newPlanDialogElement = () => document.getElementById('new-plan') as HTMLDialogElement;
-
-const planPicker = ({ store }: App) => {
-  const { plan, plans } = store;
-  const open = (e: Event) => {
-    const id = (e.target as HTMLSelectElement).value;
-    const chosen = id === OPEN_EXAMPLE ? examplePlan() : plans.find((p) => p.id === id);
-    if (chosen) store.open(chosen);
-  };
-  return html`<select id="pick" aria-label="Piano aperto" @change=${open}>
-    ${plans.map((p) => html`<option value=${p.id} .selected=${live(p === plan)}>${planName(p)}</option>`)}
-    ${
-      plans.some((p) => p.isExample && p.id === 'example')
-        ? nothing
-        : html`<option value=${OPEN_EXAMPLE}>Apri l’esempio</option>`
-    }
-  </select>`;
-};
-
-const deletePlan = ({ store, toasts }: App) => {
-  const { name } = store.plan.idea;
-  const undo = store.remove(examplePlan);
-  toasts.show(`“${name || 'Piano'}” eliminato.`, undo);
-};
 
 const saveStatusText = ({ store }: App) => {
   const { plan, saveStatus } = store;
@@ -73,7 +44,7 @@ const saveStatusText = ({ store }: App) => {
   const example = plan.isExample ? 'Esempio inventato: numeri, clienti e prove non sono reali. ' : '';
   if (saveStatus === 'error')
     return `${example}Salvataggio non riuscito: controlla che l’app sia avviata. Riprovo tra poco.`;
-  if (!plan.updatedAt) return `${example}Crea un nuovo piano per usare i tuoi dati.`;
+  if (!plan.updatedAt) return `${example}Crea un progetto dalla dashboard per usare i tuoi dati.`;
   return example + (saveStatus === 'saved' ? 'Salvato su questo computer.' : 'Salvataggio in corso.');
 };
 
@@ -88,9 +59,7 @@ const header = (app: App) => {
     <div class="wrap">
       <div class="top">
         <b>Assistente business plan</b>
-        ${planPicker(app)}
-        <button class="btn" id="new" @click=${() => newPlanDialogElement().showModal()}>Nuovo piano</button>
-        <button class="btn" id="delplan" @click=${() => deletePlan(app)}>Elimina</button>
+        <a class="btn" href="#${DASHBOARD}">Dashboard</a>
         <button class="btn ai" id="open-advisor" @click=${toggleAdvisor}>Consulente IA</button>
       </div>
       <div class="head">
@@ -166,41 +135,6 @@ const adjacentSteps = (step: Step) => {
   </div>`;
 };
 
-const newPlanFromForm = ({ store }: App, e: SubmitEvent) => {
-  e.preventDefault();
-  const form = e.target as HTMLFormElement;
-  const data = new FormData(form);
-  const plan = newPlan();
-  plan.idea.name = String(data.get('name')).trim();
-  plan.businessType = data.get('type') as BusinessType;
-  newPlanDialogElement().close();
-  form.reset();
-  store.add(plan);
-  location.hash = 'idea';
-};
-
-const newPlanDialog = (app: App) =>
-  html`<dialog id="new-plan" aria-labelledby="dlg-t">
-    <h2 id="dlg-t">Nuovo piano</h2>
-    <form @submit=${(e: SubmitEvent) => newPlanFromForm(app, e)}>
-      <label for="nn"
-        >Nome del progetto<input id="nn" name="name" required maxlength="80" autocomplete="off"
-      /></label>
-      <label for="nt"
-        >Tipo di attività<select id="nt" name="type">
-          ${Object.entries(BUSINESS_TYPES).map(([k, name]) => html`<option value=${k}>${name}</option>`)}
-        </select></label
-      >
-      <p class="lead" style="margin: 0">
-        Il tipo cambia i suggerimenti pronti di asset, opportunità e rischi. Puoi modificarlo quando vuoi.
-      </p>
-      <div class="foot" style="margin: 0">
-        <button type="button" class="btn" @click=${() => newPlanDialogElement().close()}>Annulla</button>
-        <button class="btn pri">Crea il piano</button>
-      </div>
-    </form>
-  </dialog>`;
-
 const toast = ({ toasts }: App) => {
   const { current } = toasts;
   const undo = () => {
@@ -213,7 +147,7 @@ const toast = ({ toasts }: App) => {
   </div>`;
 };
 
-export const page = (app: App) => {
+const project = (app: App) => {
   const { step } = app.store;
   return html`${header(app)}
     <div class="wrap lay">
@@ -221,5 +155,8 @@ export const page = (app: App) => {
       <main id="main">${VIEWS[step](app)} ${adjacentSteps(step)}</main>
       ${reviewSidebar(app)}
     </div>
-    ${advisorPanel(app)} ${toast(app)} ${newPlanDialog(app)}`;
+    ${advisorPanel(app)}`;
 };
+
+export const page = (app: App) =>
+  html`${app.store.onDashboard ? dashboardView(app) : project(app)} ${toast(app)}`;

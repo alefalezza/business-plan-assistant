@@ -12,6 +12,10 @@ export const euro = (x: number | null | undefined) =>
 /** Da AAAA-MM-GG a GG/MM/AAAA. */
 export const formatDate = (x: string) => (x ? x.split('-').reverse().join('/') : '');
 
+const day = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium' });
+/** Giorno di un istante in millisecondi, per esempio 5 gen 2027. */
+export const formatDay = (x: number) => day.format(x);
+
 /** Valore numerico, zero se manca o non è un numero. */
 export const toNumber = (x: unknown) => Number(x) || 0;
 

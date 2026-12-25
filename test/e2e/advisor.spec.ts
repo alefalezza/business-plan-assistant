@@ -1,4 +1,4 @@
-import { createPlan, expect, goTo, saved, test } from './app.ts';
+import { createPlan, EXAMPLE, enter, expect, goTo, saved, test } from './app.ts';
 
 test('le proposte entrano nel piano solo dopo un sì, e si possono annullare', async ({ app }) => {
   await createPlan(app, 'Con consulente');
@@ -29,6 +29,7 @@ test('le proposte entrano nel piano solo dopo un sì, e si possono annullare', a
 });
 
 test('si scrive al consulente con Invio, e il campo si svuota', async ({ app }) => {
+  await enter(app, EXAMPLE);
   await app.getByRole('button', { name: 'Consulente IA' }).click();
   const field = app.getByLabel('Scrivi al consulente');
   await expect(field).toBeFocused();

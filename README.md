@@ -29,6 +29,8 @@ La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il
 
 ## Dati
 
+La dashboard iniziale elenca i progetti: da lì li apri, li crei e li elimini. Ogni progetto contiene un piano.
+
 I piani sono in un file SQLite nel volume Docker `business-plan_data`. Dal riepilogo puoi scaricare una copia di ogni piano e ricaricarla.
 
 Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale copia tenere.
@@ -41,7 +43,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/shared/domain/model/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
 | `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
-| `src/web/` | Interfaccia: una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
+| `src/web/` | Interfaccia: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/server/` | Server Node.js, archivio SQLite, collegamento a Claude |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
 | `test/e2e/` | Prove nel browser |

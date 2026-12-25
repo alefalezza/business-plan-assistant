@@ -1,11 +1,11 @@
 /*
- * Stato dell'app: i piani, quello aperto e il passo corrente.
+ * Stato dell'app: i piani, quello aperto e la pagina corrente, dashboard o passo del piano.
  * Ogni modifica passa da `update`, che salva il piano, ricalcola i risultati e avvisa l'interfaccia.
  */
 import { analyze, type Results } from '../../shared/domain/analysis.ts';
 import { assessGates, type Gate } from '../../shared/domain/gates.ts';
 import { applyRules, type RuleOutcome } from '../../shared/domain/rules/index.ts';
-import { type Plan, parsePlan } from '../../shared/schema/plan.ts';
+import { newPlan, type Plan, parsePlan } from '../../shared/schema/plan.ts';
 import type { Step } from '../../shared/steps.ts';
 import type { SaveQueue } from '../saving/saveQueue.ts';
 
@@ -16,7 +16,8 @@ interface Derived {
 }
 interface Options {
   queue: SaveQueue;
-  initial: Plan;
+  /** Piano aperto all'avvio, se c'è. */
+  initial?: Plan | undefined;
   /** Piani già salvati. */
   plans?: readonly Plan[];
   /** Ricorda il piano aperto per la prossima visita. */
@@ -24,9 +25,11 @@ interface Options {
 }
 
 export const createStore = ({ queue, initial, plans: savedPlans = [], remember = () => {} }: Options) => {
-  const plans = new Map([...savedPlans, initial].map((p) => [p.id, p]));
+  const plans = new Map([...savedPlans, ...(initial ? [initial] : [])].map((p) => [p.id, p]));
   const listeners = new Set<() => void>();
-  let current = initial;
+  // Senza un piano aperto ce n'è uno vuoto, fuori dall'elenco: si vede solo la dashboard.
+  let current = initial ?? newPlan();
+  let onDashboard = true;
   let step: Step = 'idea';
   let derived: Derived | null = null;
 
@@ -60,6 +63,13 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
     get step() {
       return step;
     },
+    get onDashboard() {
+      return onDashboard;
+    },
+    /** Falso se non è stato aperto un piano, o se quello aperto è stato eliminato. */
+    get hasOpenPlan() {
+      return plans.get(current.id) === current;
+    },
     get results() {
       return calculate().results;
     },
@@ -90,6 +100,11 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
     },
     goTo(next: Step) {
       step = next;
+      onDashboard = false;
+      notify();
+    },
+    showDashboard() {
+      onDashboard = true;
       notify();
     },
     open,
@@ -106,16 +121,20 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
       if (plan === current) derived = null;
       notify();
     },
-    /** Elimina il piano aperto e ne apre un altro. Ritorna la funzione per annullare. */
-    remove(alternative: () => Plan) {
-      const removed = current;
-      const wasSaved = removed.updatedAt > 0;
-      plans.delete(removed.id);
-      if (wasSaved) queue.remove(removed.id);
-      open([...plans.values()].sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? alternative());
+    /** Elimina un piano. Ritorna la funzione per annullare, che non cambia la data di modifica. */
+    remove(plan: Plan) {
+      const wasSaved = plan.updatedAt > 0;
+      plans.delete(plan.id);
+      if (wasSaved) queue.remove(plan.id);
+      notify();
       return () => {
-        open(removed);
-        if (wasSaved) save(removed);
+        plans.set(plan.id, plan);
+        // Intanto può essere stato riaperto l'esempio originale, che ha lo stesso id.
+        if (current.id === plan.id) {
+          current = plan;
+          derived = null;
+        }
+        if (wasSaved) queue.save(plan);
         notify();
       };
     },
