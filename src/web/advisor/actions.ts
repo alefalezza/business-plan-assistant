@@ -26,6 +26,11 @@ export const ACTIONS: Record<Step, PromptAction[]> = {
       request:
         'Proponi tre varianti concrete dell’idea adatte a un piccolo business, con vantaggi e svantaggi di ognuna.',
     },
+    {
+      label: 'Come parto con poco?',
+      request:
+        'Aiutami a partire con il minor capitale possibile. Dimmi qual è la versione più piccola con cui posso iniziare a vendere, che cosa posso rinviare e come passare al tempo pieno per gradi. Non intaccare la riserva di cassa e resta entro la perdita massima. Se manca un dato essenziale, fammi prima una domanda.',
+    },
   ],
   market: [
     {
@@ -147,6 +152,12 @@ export const ACTIONS: Record<Step, PromptAction[]> = {
       label: 'Confronta le alternative',
       request:
         'Per la decisione aperta più urgente confronta le alternative con vantaggi, svantaggi e costi. Dimmi quale sceglieresti e perché.',
+    },
+    {
+      label: 'Quali adempimenti mi servono?',
+      request:
+        'Cerca sul web, su siti ufficiali italiani, gli adempimenti, i permessi e gli incentivi attuali per aprire la mia attività, partendo dalla zona indicata nel piano. Mettili in ordine, con la fonte e la data. Segnala ciò che va controllato prima di aprire la partita IVA e ciò che va confermato da un commercialista.',
+      web: true,
     },
   ],
   validation: [

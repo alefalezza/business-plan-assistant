@@ -1,6 +1,7 @@
 import { html } from 'lit-html';
 import { BUSINESS_TYPES, OFFERING_OPTIONS } from '../../shared/schema/plan.ts';
 import type { App } from '../app.ts';
+import { bootstrapStart } from '../components/bootstrapPanels.ts';
 import { stepHeader } from '../components/common.ts';
 import { planFields } from '../components/fields.ts';
 
@@ -24,5 +25,6 @@ export const ideaView = (app: App) => {
       ${numberField('goals.monthlyIncome', 'Reddito mensile che vuoi (€)', 'Netto, quando l’attività è a regime.')}
       ${numberField('goals.weeklyHours', 'Ore a settimana che puoi dedicare')}
       ${numberField('goals.maxLoss', 'Perdita massima che accetti (€)', 'La somma che puoi perdere senza metterti in difficoltà. L’app la confronta con il worst case.', 'full')}
-    </div>`;
+    </div>
+    ${bootstrapStart(app)}`;
 };

@@ -2,6 +2,7 @@
 import type { Plan } from '../../schema/plan.ts';
 import type { Results } from '../analysis.ts';
 import { assessGates, type Gate } from '../gates.ts';
+import { BOOTSTRAP_RULES } from './bootstrap.ts';
 import { ECONOMICS_RULES } from './economics.ts';
 import { IDEA_RULES } from './idea.ts';
 import { MARKET_RULES } from './market.ts';
@@ -21,6 +22,7 @@ export const RULES: readonly Rule[] = [
   ...DECISION_RULES,
   ...HYPOTHESIS_RULES,
   ...GATE_RULES,
+  ...BOOTSTRAP_RULES,
 ];
 
 /** Data di oggi AAAA-MM-GG, nell'ora locale. */

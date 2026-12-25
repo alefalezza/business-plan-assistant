@@ -1,6 +1,6 @@
 # Assistente business plan
 
-Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, registro delle ipotesi e riepilogo. Tre verifiche aiutano a decidere se proseguire, correggere o fermarsi.
+Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, registro delle ipotesi e riepilogo. Tre verifiche aiutano a decidere se proseguire, correggere o fermarsi. Chi parte con poco può aggiungere, dal passo Idea, un percorso su avvio graduale, riserva di cassa, modi per spendere meno e adempimenti.
 
 ## Avvio su Windows
 
@@ -37,10 +37,10 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 
 | Percorso | Contenuto |
 |---|---|
-| `src/shared/schema/` | Struttura del piano: `sections.ts` definisce campi, tipi, etichette e valori iniziali degli elenchi; `plan.ts` il resto |
+| `src/shared/schema/` | Struttura del piano: `sections.ts` definisce campi, tipi, etichette e valori iniziali degli elenchi; `bootstrap.ts` il percorso per chi parte con poco; `plan.ts` il resto |
 | `src/shared/domain/model/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
-| `src/shared/content/` | Suggerimenti pronti ed esempio inventato |
+| `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
 | `src/web/` | Interfaccia: una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/server/` | Server Node.js, archivio SQLite, collegamento a Claude |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
@@ -52,6 +52,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 
 - **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
 - **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
+- **Un consiglio o una fonte**: `content/bootstrap.ts` e `content/sources.ts`. Ogni fonte ha autorevolezza, valore pratico e limiti. Gli incentivi cambiano: ricontrollali e aggiorna la data nel limite della fonte.
 - **Un cambio al formato salvato**, come rinominare un campo: i piani già salvati perdono quel valore. Se ci sono piani da conservare, serve prima una conversione.
 
 ### Lingua e glossario
@@ -64,6 +65,9 @@ Il codice è in inglese. Commenti, documentazione, nomi dei test e testi mostrat
 | `gate` | Verifica per decidere se proseguire: `demand` domanda, `finances` conti, `objections` critiche |
 | `rule` | Regola che produce un punto aperto |
 | `basis` | Che cosa sostiene un'affermazione: `hypothesis` ipotesi, `estimate` stima, `fact` fatto |
+| `bootstrap` | Percorso per chi parte con poco capitale |
+| `cashReserve`, `personalSavings` | Riserva di cassa dell’impresa; risparmi di casa, fuori dall’impresa |
+| `formalities` | Adempimenti per aprire |
 | `lever` | Leva: un numero che gli scenari fanno variare, come prezzo o volume |
 | `shock` | Imprevisto: una sola variazione del worst case, applicata al caso base |
 | `breakingPoint` | Punto di rottura: quanto deve peggiorare una leva per finire la cassa |

@@ -996,3 +996,50 @@ em.ai {
 .loss .figs {
   margin-bottom: 14px;
 }
+
+/* Percorso per chi parte con poco */
+.bootstrap h3:not(:first-child) {
+  margin-top: 32px;
+}
+.bootstrap > .g2 {
+  margin-block: 16px;
+}
+.advice {
+  margin: 0 0 14px;
+}
+.source {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mut);
+  overflow-wrap: anywhere;
+}
+.choices,
+.limits ul {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.choices li {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 8px 18px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.bootstrap > p + .choices {
+  margin-top: 12px;
+}
+.choices p {
+  margin: 0;
+}
+.limits {
+  margin-top: 16px;
+}
+.limits li {
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.limits a {
+  color: inherit;
+}

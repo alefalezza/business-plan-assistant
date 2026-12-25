@@ -1,6 +1,7 @@
 import { euro, formatDecimal, toNumber } from '../../formatting.ts';
 import { named, type Plan } from '../../schema/plan.ts';
-import { COMPETITOR_PRICE_MARGIN, RESERVE_MONTHS, SIGNIFICANT_VAT_CREDIT } from '../thresholds.ts';
+import { suggestedReserve } from '../bootstrap.ts';
+import { COMPETITOR_PRICE_MARGIN, SIGNIFICANT_VAT_CREDIT } from '../thresholds.ts';
 import { names, type Rule, type RuleContext } from './types.ts';
 
 const OFFERING_DESCRIPTION = {
@@ -21,10 +22,6 @@ const monthsShortOfHours = ({ results }: RuleContext) =>
 const undecided = (plan: Plan) => named(plan.economics.makeOrBuy).filter((x) => x.choice === 'undecided');
 const outsourcedCore = (plan: Plan) =>
   named(plan.economics.makeOrBuy).filter((x) => x.choice === 'buy' && x.isCore === 'yes');
-const minimumReserve = ({ results }: RuleContext) => {
-  const firstYear = results.base.years[0];
-  return firstYear ? ((firstYear.staffCost + firstYear.fixedCosts) / 12) * RESERVE_MONTHS : 0;
-};
 const lowestPrice = (plan: Plan) =>
   Math.min(...plan.economics.revenueLines.filter((l) => toNumber(l.price)).map((l) => toNumber(l.price)));
 
@@ -152,9 +149,9 @@ const ACCOUNT_RULES: Rule[] = [
     step: 'economics',
     severity: 'warning',
     title: 'Riserva di cassa sottile',
-    passed: (c) => c.results.base.minimumCash >= minimumReserve(c),
+    passed: (c) => c.results.base.minimumCash >= suggestedReserve(c.results),
     advice: (c) =>
-      `Al minimo restano ${euro(c.results.base.minimumCash)}. Due mesi di spese fisse e personale sono ${euro(minimumReserve(c))}.`,
+      `Al minimo restano ${euro(c.results.base.minimumCash)}. Due mesi di spese fisse e personale sono ${euro(suggestedReserve(c.results))}.`,
   },
   {
     id: 'capped-growth',

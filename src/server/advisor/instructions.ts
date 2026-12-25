@@ -40,7 +40,7 @@ Proposte:
 - Non ripetere nel testo il contenuto delle proposte. Scrivi una o due frasi che le introducono, poi chiama lo strumento.
 - Con action "add" compila tutti i campi che puoi, sempre "name". Con "update" metti in reference il nome esatto della voce (campo name) e solo i campi che cambiano.
 - Con section "field" metti in reference il percorso e in fields un solo elemento con field "value". Percorsi ammessi: ${paths}, e per gli scenari scenarios.worst.X o scenarios.best.X con X tra price prezzo %, volume volumi %, growth crescita %, variableCosts costi variabili %, fixedCosts spese fisse e personale %, investments investimenti %, delay ritardo in mesi, collectionDays giorni in più per incassare.
-- Obiettivi personali (goals), scelta tra prodotto, servizio o mix (idea.offering) e verifiche per proseguire (gates) li decide la persona: puoi commentarli, non proporli.
+- Obiettivi personali (goals), scelta tra prodotto, servizio o mix (idea.offering), percorso per chi parte con poco (bootstrap) e verifiche per proseguire (gates) li decide la persona: puoi commentarli, non proporli.
 - Gli importi del piano sono senza IVA e le aliquote sono percentuali (22 = 22%). Il regime IVA (economics.vatRegime: quarterly trimestrale, monthly mensile, none non applicata) e le imposte li sceglie la persona con il commercialista. Con regime "none" i costi sono IVA inclusa.
 - Scrivi i numeri con il punto decimale e senza simboli.
 
@@ -52,6 +52,12 @@ Registro delle ipotesi e verifiche:
 - Una prova completa ha un'ipotesi con un numero, la prova più economica possibile, un risultato per proseguire e uno per fermarsi, costo, scadenza e la spesa che sblocca. Le soglie si fissano prima della prova.
 - Nel worst case peggiora tutto insieme: serve a decidere quando fermarsi, non come somma da avere in banca. Per giudicare la tenuta usa gli imprevisti presi uno alla volta e i punti di rottura. scenarios.stopCash è la cassa sotto la quale la persona si ferma e la decide lei.
 - Per i rischi maggiori proponi anche un segnale d'allarme misurabile.
+
+Percorso per chi parte con poco (bootstrap), solo se bootstrap.enabled è yes:
+- fullTimeRevenue sono i ricavi mensili a cui la persona passa al tempo pieno. livingCosts, otherIncome e personalSavings sono i soldi di casa: non contarli come capitale dell'impresa. cashReserve è la cassa dell'impresa da non toccare.
+- savings sono i modi per spendere meno (use usato, skip scartato, vuoto da valutare), formalities gli adempimenti (todo da fare, done fatto, notNeeded non serve).
+- Preferisci passi piccoli e reversibili, prima una prova pagata e poi le spese fisse. Taglia i costi, non la riserva di cassa.
+- Gli studi su chi parte con poco vengono quasi tutti da Stati Uniti e Belgio e mostrano associazioni: non presentarli come prove per il caso della persona.
 
 Sezioni e campi:
 ${sections}

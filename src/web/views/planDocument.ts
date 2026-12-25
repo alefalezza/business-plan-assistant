@@ -1,12 +1,22 @@
 /* Il piano in una pagina: documento da leggere, stampare o copiare. */
 import { html, nothing } from 'lit-html';
+import { SAVING_ADVICE } from '../../shared/content/bootstrap.ts';
+import { isBootstrapping, personalMonths, relevantFormalities } from '../../shared/domain/bootstrap.ts';
 import { LEVERS } from '../../shared/domain/levers.ts';
 import { assessStopPlan } from '../../shared/domain/stopPlan.ts';
 import { unconfirmed } from '../../shared/domain/unconfirmed.ts';
 import { verdict } from '../../shared/domain/verdict.ts';
 import { euro, formatDate, formatDecimal, formatInteger, toNumber } from '../../shared/formatting.ts';
+import {
+  CURRENT_WORK_OPTIONS,
+  FORMALITY_OPTIONS,
+  LEGAL_FORM_OPTIONS,
+  SAVING_TECHNIQUES,
+  TRANSITION_OPTIONS,
+} from '../../shared/schema/bootstrap.ts';
 import { GATE_DECISIONS, named, OFFERING_OPTIONS, type Plan, priority } from '../../shared/schema/plan.ts';
 import { BASIS_NAMES, type Item, labelOf, optionLabel } from '../../shared/schema/sections.ts';
+import { formalityAdvice } from '../components/bootstrapPanels.ts';
 import { criteria, issueList, noNumbers } from '../components/common.ts';
 import {
   breakingPointsTable,
@@ -79,6 +89,57 @@ const scenarioAdjustments = ({ scenarios }: Plan) =>
       `${shortName} ${toNumber(scenarios.worst[key])}${unit} e ${toNumber(scenarios.best[key])}${unit}`,
   ).join(', ');
 
+/** Percorso per chi parte con poco, solo se scelto. */
+const bootstrapSummary = (plan: Plan) => {
+  if (!isBootstrapping(plan)) return nothing;
+  const { bootstrap } = plan;
+  const months = personalMonths(bootstrap);
+  const { currentWork, transition, fullTimeRevenue, cashReserve, legalForm } = bootstrap;
+  return html`<h3>Partire con poco</h3>
+    ${definitions([
+      [
+        'Lavoro attuale',
+        currentWork &&
+          joinParts(
+            [
+              optionLabel(CURRENT_WORK_OPTIONS, currentWork),
+              currentWork !== 'none' && transition && lower(optionLabel(TRANSITION_OPTIONS, transition)),
+              currentWork !== 'none' &&
+                transition !== 'quit' &&
+                fullTimeRevenue !== null &&
+                `tempo pieno da ${euro(fullTimeRevenue)} di ricavi al mese`,
+            ],
+            ', ',
+          ),
+      ],
+      [
+        'Risparmi di casa',
+        months === null
+          ? ''
+          : Number.isFinite(months)
+            ? `Coprono ${formatDecimal(months)} mesi di vita`
+            : 'Le altre entrate coprono le spese',
+      ],
+      ['Riserva di cassa', cashReserve === null ? '' : euro(cashReserve)],
+      [
+        'Come spende meno',
+        SAVING_TECHNIQUES.filter((t) => bootstrap.savings[t] === 'use')
+          .map((t) => SAVING_ADVICE[t].name)
+          .join(', '),
+      ],
+      ['Forma giuridica', legalForm && optionLabel(LEGAL_FORM_OPTIONS, legalForm)],
+    ])}
+    <ul>
+      ${relevantFormalities(bootstrap).map(
+        (f) =>
+          html`<li>
+            <b>${formalityAdvice(bootstrap, f).name}</b>:
+            ${lower(optionLabel(FORMALITY_OPTIONS, bootstrap.formalities[f]))}
+          </li>`,
+      )}
+    </ul>`;
+};
+
 export const planDocument = (store: Store) => {
   const { plan, results, gates } = store;
   const { idea, goals, market, economics, scenarios, gates: gateAnswers } = plan;
@@ -124,6 +185,7 @@ export const planDocument = (store: Store) => {
             ),
       ],
     ])}
+    ${bootstrapSummary(plan)}
     <h3>Verifiche per proseguire</h3>
     ${gates.map((v) => {
       const { decision, reason } = gateAnswers[v.key];

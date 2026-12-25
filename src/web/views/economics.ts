@@ -3,6 +3,7 @@ import { breakEvenQuantity } from '../../shared/domain/makeOrBuy.ts';
 import { euro, formatInteger, toNumber as value } from '../../shared/formatting.ts';
 import { named, TAX_REGIMES, VAT_REGIMES } from '../../shared/schema/plan.ts';
 import type { App } from '../app.ts';
+import { bootstrapCosts } from '../components/bootstrapPanels.ts';
 import { amount, figures, noNumbers, stepHeader } from '../components/common.ts';
 import { planFields } from '../components/fields.ts';
 import { list } from '../components/itemList.ts';
@@ -152,7 +153,7 @@ export const createEconomicsView = () => {
         ${numberField('economics.equity', 'Capitale proprio (€)')} ${numberField('economics.loan', 'Finanziamento (€)')}
         ${numberField('economics.interestRate', 'Tasso annuo (%)')} ${numberField('economics.loanMonths', 'Durata del prestito (mesi)')}
       </div>
-      ${advancedSettings(app)}
+      ${advancedSettings(app)} ${bootstrapCosts(app)}
       <h3>Conto economico e cassa</h3>
       ${results.computable ? yearlyTable(results) : noNumbers}
       <details style="margin-top:24px">

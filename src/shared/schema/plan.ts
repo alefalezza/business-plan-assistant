@@ -1,6 +1,7 @@
 /* Schema del piano: struttura, valori iniziali e lettura sicura di dati salvati o importati. */
 import { z } from 'zod';
 import type { LeverKey } from '../domain/levers.ts';
+import { bootstrapSchema } from './bootstrap.ts';
 import { proposableField } from './proposableFields.ts';
 import { type Proposal, parseSavedProposal } from './proposals.ts';
 import {
@@ -152,6 +153,8 @@ const planSchema = object({
     weeklyHours: optionalNumber(),
     maxLoss: optionalNumber(),
   }),
+  /** Percorso per chi parte con poco. */
+  bootstrap: bootstrapSchema,
   /** Mercato e prova della domanda. */
   market: object({
     potentialCustomers: optionalNumber(),
