@@ -1,104 +1,96 @@
 /* Server dell'app: file statici, archivio dei piani e consulente IA. */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import {
-  type InviaEvento,
-  type RichiestaConsulente,
-  schemaRichiestaConsulente,
-} from '../shared/protocollo.ts';
-import type { Archivio } from './archivio.ts';
-import { ErroreHttp, INTESTAZIONI_SICUREZZA, leggiJson, rispondiJson } from './http.ts';
-import { serviFile } from './statici.ts';
+import { type AdvisorRequest, advisorRequestSchema, type SendEvent } from '../shared/protocol.ts';
+import { HttpError, readJson, SECURITY_HEADERS, sendJson } from './http.ts';
+import type { PlanStore } from './planStore.ts';
+import { serveFile } from './staticFiles.ts';
 
-export type Consulente = (
-  richiesta: RichiestaConsulente,
-  invia: InviaEvento,
-  signal: AbortSignal,
-) => Promise<void>;
+export type Advisor = (request: AdvisorRequest, send: SendEvent, signal: AbortSignal) => Promise<void>;
 
-interface Dipendenze {
-  archivio: Archivio;
+interface Dependencies {
+  store: PlanStore;
   /** Null se manca la chiave API. */
-  consulente: Consulente | null;
-  modello: string;
-  cartellaWeb: string;
-  hostAmmessi: readonly string[];
+  advisor: Advisor | null;
+  model: string;
+  webDir: string;
+  allowedHosts: readonly string[];
 }
-type Gestore = (req: IncomingMessage, res: ServerResponse, id: string) => Promise<void> | void;
+type Handler = (req: IncomingMessage, res: ServerResponse, id: string) => Promise<void> | void;
 
-const schemaSalvataggio = z.object({
-  versione: z.number().int().min(0),
-  piano: z.looseObject({ id: z.string(), upd: z.number().optional() }),
+const saveSchema = z.object({
+  version: z.number().int().min(0),
+  plan: z.looseObject({ id: z.string(), updatedAt: z.number().optional() }),
 });
 
-const creaRotte = ({ archivio, consulente, modello }: Dipendenze): Record<string, Gestore> => ({
-  'GET /api/stato': (_req, res) => rispondiJson(res, 200, { ia: !!consulente, modello }),
+const createRoutes = ({ store, advisor, model }: Dependencies): Record<string, Handler> => ({
+  'GET /api/status': (_req, res) => sendJson(res, 200, { ai: !!advisor, model }),
 
-  'GET /api/piani': (_req, res) => rispondiJson(res, 200, archivio.tutti()),
+  'GET /api/plans': (_req, res) => sendJson(res, 200, store.all()),
 
-  'PUT /api/piani/:id': async (req, res, id) => {
-    const { piano, versione } = await leggiJson(req, schemaSalvataggio);
-    if (piano.id !== id) throw new ErroreHttp(400, 'Identificativo non coerente');
-    const risultato = archivio.salva(piano, versione);
-    if (risultato.esito === 'conflitto') rispondiJson(res, 409, risultato.attuale);
-    else rispondiJson(res, 200, { versione: risultato.versione });
+  'PUT /api/plans/:id': async (req, res, id) => {
+    const { plan, version } = await readJson(req, saveSchema);
+    if (plan.id !== id) throw new HttpError(400, 'Identificativo non coerente');
+    const result = store.save(plan, version);
+    if (result.outcome === 'conflict') sendJson(res, 409, result.current);
+    else sendJson(res, 200, { version: result.version });
   },
 
-  'DELETE /api/piani/:id': (_req, res, id) => {
-    archivio.elimina(id);
-    rispondiJson(res, 200, { ok: true });
+  'DELETE /api/plans/:id': (_req, res, id) => {
+    store.remove(id);
+    sendJson(res, 200, { ok: true });
   },
 
-  'POST /api/consulente': async (req, res) => {
-    if (!consulente) throw new ErroreHttp(503, 'Consulente IA non configurato');
-    const richiesta = await leggiJson(req, schemaRichiestaConsulente);
+  'POST /api/advisor': async (req, res) => {
+    if (!advisor) throw new HttpError(503, 'Consulente IA non configurato');
+    const request = await readJson(req, advisorRequestSchema);
     res.writeHead(200, {
-      ...INTESTAZIONI_SICUREZZA,
+      ...SECURITY_HEADERS,
       'content-type': 'application/x-ndjson; charset=utf-8',
       'cache-control': 'no-store',
     });
-    const interruzione = new AbortController();
-    res.on('close', () => interruzione.abort());
-    await consulente(richiesta, (evento) => res.write(`${JSON.stringify(evento)}\n`), interruzione.signal);
+    const abortController = new AbortController();
+    res.on('close', () => abortController.abort());
+    await advisor(request, (event) => res.write(`${JSON.stringify(event)}\n`), abortController.signal);
     res.end();
   },
 });
 
 /** Un altro sito aperto nel browser non deve poter usare l'app, nemmeno puntando il suo nome a questo computer. */
-const controllaOrigine = (req: IncomingMessage, hostAmmessi: readonly string[]) => {
-  const nome = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
-  if (!hostAmmessi.includes(nome)) throw new ErroreHttp(403, 'Host non ammesso');
-  const sito = req.headers['sec-fetch-site'];
-  if (sito !== undefined && sito !== 'same-origin' && sito !== 'none')
-    throw new ErroreHttp(403, 'Origine non ammessa');
+const checkOrigin = (req: IncomingMessage, allowedHosts: readonly string[]) => {
+  const name = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+  if (!allowedHosts.includes(name)) throw new HttpError(403, 'Host non ammesso');
+  const site = req.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin' && site !== 'none')
+    throw new HttpError(403, 'Origine non ammessa');
 };
 
-export const creaApp = (dipendenze: Dipendenze) => {
-  const rotte = creaRotte(dipendenze);
+export const createApp = (dependencies: Dependencies) => {
+  const routes = createRoutes(dependencies);
 
-  const gestisci = async (req: IncomingMessage, res: ServerResponse) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://locale');
+  const handle = async (req: IncomingMessage, res: ServerResponse) => {
+    const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     if (!pathname.startsWith('/api/')) {
-      if (req.method !== 'GET') throw new ErroreHttp(404, 'Non trovato');
-      return serviFile(dipendenze.cartellaWeb, pathname, res);
+      if (req.method !== 'GET') throw new HttpError(404, 'Non trovato');
+      return serveFile(dependencies.webDir, pathname, res);
     }
-    controllaOrigine(req, dipendenze.hostAmmessi);
-    const id = /^\/api\/piani\/([\w-]{1,60})$/.exec(pathname)?.[1] ?? '';
-    const rotta = rotte[`${req.method} ${id ? '/api/piani/:id' : pathname}`];
-    if (!rotta) throw new ErroreHttp(404, 'Non trovato');
-    return rotta(req, res, id);
+    checkOrigin(req, dependencies.allowedHosts);
+    const id = /^\/api\/plans\/([\w-]{1,60})$/.exec(pathname)?.[1] ?? '';
+    const route = routes[`${req.method} ${id ? '/api/plans/:id' : pathname}`];
+    if (!route) throw new HttpError(404, 'Non trovato');
+    return route(req, res, id);
   };
 
   return createServer(async (req, res) => {
     try {
-      await gestisci(req, res);
-    } catch (errore) {
-      const previsto = errore instanceof ErroreHttp;
-      if (!previsto) console.error(errore);
+      await handle(req, res);
+    } catch (error) {
+      const expected = error instanceof HttpError;
+      if (!expected) console.error(error);
       if (res.headersSent) res.end();
       else
-        rispondiJson(res, previsto ? errore.stato : 500, {
-          errore: previsto ? errore.message : 'Errore interno',
+        sendJson(res, expected ? error.status : 500, {
+          error: expected ? error.message : 'Errore interno',
         });
     }
   });

@@ -5,74 +5,74 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type Page } from '@playwright/test';
-import { creaApp } from '../../src/server/app.ts';
-import { creaArchivio } from '../../src/server/archivio.ts';
+import { createApp } from '../../src/server/app.ts';
+import { createPlanStore } from '../../src/server/planStore.ts';
 
 export { expect };
 
-export const test = base.extend<{ indirizzo: string; app: Page }>({
+export const test = base.extend<{ address: string; app: Page }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright richiede un oggetto destrutturato
-  indirizzo: async ({}, usa) => {
-    const cartella = mkdtempSync(join(tmpdir(), 'bpa-e2e-'));
-    const archivio = creaArchivio(cartella);
-    const server = creaApp({
-      archivio,
-      modello: 'finto',
-      cartellaWeb: fileURLToPath(new URL('../../dist/', import.meta.url)),
-      hostAmmessi: ['127.0.0.1'],
-      consulente: async (_richiesta, invia) => {
-        invia({ tipo: 'testo', dato: 'Ecco due proposte.' });
-        invia({
-          tipo: 'proposte',
-          dato: [
+  address: async ({}, use) => {
+    const folder = mkdtempSync(join(tmpdir(), 'bpa-e2e-'));
+    const store = createPlanStore(folder);
+    const server = createApp({
+      store,
+      model: 'finto',
+      webDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
+      allowedHosts: ['127.0.0.1'],
+      advisor: async (_request, send) => {
+        send({ type: 'text', data: 'Ecco due proposte.' });
+        send({
+          type: 'proposals',
+          data: [
             {
-              azione: 'aggiungi',
-              sezione: 'risk',
-              riferimento: '',
-              perche: 'Capita spesso.',
-              campi: [
-                { campo: 'n', valore: 'Il fornitore chiude' },
-                { campo: 'i', valore: '4' },
+              action: 'add',
+              section: 'risks',
+              reference: '',
+              reason: 'Capita spesso.',
+              fields: [
+                { field: 'name', value: 'Il fornitore chiude' },
+                { field: 'impact', value: '4' },
               ],
             },
             {
-              azione: 'modifica',
-              sezione: 'campo',
-              riferimento: 'eco.cap',
-              perche: '',
-              campi: [{ campo: 'valore', valore: '12500' }],
+              action: 'update',
+              section: 'field',
+              reference: 'economics.equity',
+              reason: '',
+              fields: [{ field: 'value', value: '12500' }],
             },
           ],
         });
       },
     });
     await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-    await usa(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+    await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
     server.closeAllConnections();
     await new Promise((ok) => server.close(ok));
-    archivio.chiudi();
-    rmSync(cartella, { recursive: true });
+    store.close();
+    rmSync(folder, { recursive: true });
   },
-  app: async ({ page, indirizzo }, usa) => {
-    const errori: string[] = [];
-    page.on('pageerror', (e) => errori.push(e.message));
+  app: async ({ page, address }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
       // Un 409 è la risposta prevista quando due schede salvano lo stesso piano.
-      if (m.type() === 'error' && !m.text().includes('409')) errori.push(m.text());
+      if (m.type() === 'error' && !m.text().includes('409')) errors.push(m.text());
     });
-    await page.goto(indirizzo);
-    await usa(page);
-    expect(errori).toEqual([]);
+    await page.goto(address);
+    await use(page);
+    expect(errors).toEqual([]);
   },
 });
 
-export const creaPiano = async (page: Page, nome: string) => {
+export const createPlan = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'Nuovo piano' }).click();
-  await page.getByRole('dialog').getByLabel('Nome del progetto').fill(nome);
+  await page.getByRole('dialog').getByLabel('Nome del progetto').fill(name);
   await page.getByRole('button', { name: 'Crea il piano' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(nome);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 };
-export const vaiA = (page: Page, passo: string) =>
-  page.getByRole('navigation').getByRole('link', { name: passo }).click();
-export const salvato = (page: Page) =>
+export const goTo = (page: Page, step: string) =>
+  page.getByRole('navigation').getByRole('link', { name: step }).click();
+export const saved = (page: Page) =>
   expect(page.locator('#status')).toContainText('Salvato su questo computer.');

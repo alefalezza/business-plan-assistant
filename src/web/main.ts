@@ -1,98 +1,98 @@
 /* Avvio dell'app nel browser. */
-import './stile.css';
+import './style.css';
 import { render } from 'lit-html';
-import { pianoDiEsempio } from '../shared/contenuti/esempio.ts';
-import { ePasso } from '../shared/passi.ts';
-import type { StatoServer } from '../shared/protocollo.ts';
-import { leggiPiano, type Piano } from '../shared/schema/piano.ts';
+import { examplePlan } from '../shared/content/example.ts';
+import type { ServerStatus } from '../shared/protocol.ts';
+import { type Plan, parsePlan } from '../shared/schema/plan.ts';
+import { isStep } from '../shared/steps.ts';
+import { createConversation } from './advisor/conversation.ts';
+import { followConversation } from './advisor/panel.ts';
 import type { App } from './app.ts';
-import { creaGrafico } from './componenti/grafico.ts';
-import { creaConversazione } from './consulente/conversazione.ts';
-import { seguiConversazione } from './consulente/pannello.ts';
-import { apiPiani, caricaPiani } from './salvataggio/api.ts';
-import { creaCoda } from './salvataggio/coda.ts';
-import { creaAvvisi } from './stato/avvisi.ts';
-import { creaStore } from './stato/store.ts';
-import { pagina } from './viste/pagina.ts';
+import { createChart } from './components/chart.ts';
+import { loadPlans, plansApi } from './saving/api.ts';
+import { createSaveQueue } from './saving/saveQueue.ts';
+import { createStore } from './state/store.ts';
+import { createToasts } from './state/toasts.ts';
+import { page } from './views/page.ts';
 
-const ULTIMO_APERTO = 'bpa-ultimo';
+const LAST_OPENED = 'bpa-last-plan';
 
 /** La memoria del browser può essere bloccata: in quel caso si apre il piano più recente. */
-const ultimoAperto = () => {
+const lastOpened = () => {
   try {
-    return localStorage.getItem(ULTIMO_APERTO);
+    return localStorage.getItem(LAST_OPENED);
   } catch {
     return null;
   }
 };
-const ricorda = (id: string) => {
+const remember = (id: string) => {
   try {
-    localStorage.setItem(ULTIMO_APERTO, id);
+    localStorage.setItem(LAST_OPENED, id);
   } catch {}
 };
 
-const passoDaIndirizzo = () => {
-  const ancora = location.hash.slice(1);
-  return ePasso(ancora) ? ancora : 'idea';
+const stepFromHash = () => {
+  const anchor = location.hash.slice(1);
+  return isStep(anchor) ? anchor : 'idea';
 };
 
-const attivaConsulente = async ({ conversazione }: App) => {
-  const risposta = await fetch('/api/stato');
-  const stato: StatoServer = await risposta.json();
-  if (stato.ia) conversazione.configura(stato.modello);
+const enableAdvisor = async ({ conversation }: App) => {
+  const response = await fetch('/api/status');
+  const status: ServerStatus = await response.json();
+  if (status.ai) conversation.configure(status.model);
 };
 
-const avvia = async () => {
-  const radice = document.getElementById('app') as HTMLElement;
+const start = async () => {
+  const root = document.getElementById('app') as HTMLElement;
   let app: App | null = null;
-  const ridisegna = () => {
-    const corrente = app;
-    if (!corrente) return;
-    document.body.classList.toggle('chat', corrente.conversazione.aperta);
-    seguiConversazione(() => render(pagina(corrente), radice));
+  const redraw = () => {
+    const current = app;
+    if (!current) return;
+    document.body.classList.toggle('chat', current.conversation.isOpen);
+    followConversation(() => render(page(current), root));
   };
 
-  const coda = creaCoda({ trasporto: apiPiani, alCambio: ridisegna });
-  let salvati: Piano[] = [];
-  let caricati = true;
+  const queue = createSaveQueue({ transport: plansApi, onChange: redraw });
+  let saved: Plan[] = [];
+  let loaded = true;
   try {
-    salvati = (await caricaPiani()).map(({ piano, versione }) => {
-      const letto = leggiPiano(piano);
-      coda.registra(letto.id, versione);
-      return letto;
+    saved = (await loadPlans()).map(({ plan, version }) => {
+      const parsed = parsePlan(plan);
+      queue.register(parsed.id, version);
+      return parsed;
     });
-  } catch (errore) {
-    console.error(errore);
-    caricati = false;
+  } catch (error) {
+    console.error(error);
+    loaded = false;
   }
 
-  const ultimo = ultimoAperto();
-  const iniziale = salvati.find((p) => p.id === ultimo) ?? salvati[0] ?? pianoDiEsempio();
-  const store = creaStore({ coda, iniziale, piani: salvati, ricorda });
-  const avvisi = creaAvvisi(ridisegna);
-  const conversazione = creaConversazione({ store, avvisi, ridisegna });
-  app = { store, avvisi, conversazione, grafico: creaGrafico(ridisegna), ridisegna };
+  const last = lastOpened();
+  const initial = saved.find((p) => p.id === last) ?? saved[0] ?? examplePlan();
+  const store = createStore({ queue, initial, plans: saved, remember });
+  const toasts = createToasts(redraw);
+  const conversation = createConversation({ store, toasts, redraw });
+  app = { store, toasts, conversation, chart: createChart(redraw), redraw };
 
-  const cambiaPasso = () => {
-    store.vaiA(passoDaIndirizzo());
-    const navigazione = document.getElementById('nav');
-    const corrente = navigazione?.querySelector<HTMLElement>('[aria-current]');
-    if (navigazione && corrente) navigazione.scrollLeft = corrente.offsetLeft - 60;
-    const inizio = document.querySelector<HTMLElement>('.lay')?.offsetTop ?? 0;
-    if (scrollY > inizio) scrollTo(0, inizio);
+  const changeStep = () => {
+    store.goTo(stepFromHash());
+    const navigation = document.getElementById('nav');
+    const current = navigation?.querySelector<HTMLElement>('[aria-current]');
+    if (navigation && current) navigation.scrollLeft = current.offsetLeft - 60;
+    const layoutTop = document.querySelector<HTMLElement>('.lay')?.offsetTop ?? 0;
+    if (scrollY > layoutTop) scrollTo(0, layoutTop);
   };
-  store.ascolta(ridisegna);
-  addEventListener('hashchange', cambiaPasso);
+  store.subscribe(redraw);
+  addEventListener('hashchange', changeStep);
   addEventListener('beforeunload', (e) => {
-    if (coda.allaChiusura()) e.preventDefault();
+    if (queue.onClose()) e.preventDefault();
   });
-  cambiaPasso();
-  if (!caricati)
-    avvisi.mostra(
+  changeStep();
+  if (!loaded)
+    toasts.show(
       'Non riesco a leggere i piani salvati: controlla che l’app sia avviata e ricarica la pagina.',
     );
   // Se il consulente non risponde, il resto dell'app funziona lo stesso.
-  await attivaConsulente(app).catch(console.error);
+  await enableAdvisor(app).catch(console.error);
 };
 
-void avvia();
+void start();

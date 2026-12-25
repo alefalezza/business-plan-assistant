@@ -25,11 +25,11 @@ Il consulente usa Claude e richiede una chiave API di Anthropic, a consumo e sep
 2. Scrivila nel file `.env` alla voce `ANTHROPIC_API_KEY`.
 3. Esegui di nuovo `docker compose up -d`.
 
-La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il piano aperto viene inviato ad Anthropic. Il modello predefinito, `claude-opus-5-6`, prevede la conservazione dei dati per 30 giorni. Per cambiarlo usa `MODELLO_IA`. La ricerca web ha un costo aggiuntivo e parte solo se la chiedi.
+La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il piano aperto viene inviato ad Anthropic. Il modello predefinito, `claude-opus-5-6`, prevede la conservazione dei dati per 30 giorni. Per cambiarlo usa `AI_MODEL`. La ricerca web ha un costo aggiuntivo e parte solo se la chiedi.
 
 ## Dati
 
-I piani sono in un file SQLite nel volume Docker `business-plan_dati`. Dal riepilogo puoi scaricare una copia di ogni piano e ricaricarla.
+I piani sono in un file SQLite nel volume Docker `business-plan_data`. Dal riepilogo puoi scaricare una copia di ogni piano e ricaricarla.
 
 Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale copia tenere.
 
@@ -37,11 +37,11 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 
 | Percorso | Contenuto |
 |---|---|
-| `src/shared/schema/` | Struttura del piano: `sezioni.ts` definisce campi, tipi, etichette e valori iniziali; `migrazioni.ts` le versioni del formato salvato |
-| `src/shared/dominio/modello/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
-| `src/shared/dominio/` | Scenari e punti di rottura, regole (`regole/`), verifiche per proseguire, soglie |
-| `src/shared/contenuti/` | Suggerimenti pronti ed esempio inventato |
-| `src/web/` | Interfaccia: una vista per passo (`viste/`), componenti, stato, salvataggio, consulente |
+| `src/shared/schema/` | Struttura del piano: `sections.ts` definisce campi, tipi, etichette e valori iniziali degli elenchi; `plan.ts` il resto |
+| `src/shared/domain/model/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
+| `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
+| `src/shared/content/` | Suggerimenti pronti ed esempio inventato |
+| `src/web/` | Interfaccia: una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/server/` | Server Node.js, archivio SQLite, collegamento a Claude |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
 | `test/e2e/` | Prove nel browser |
@@ -50,9 +50,32 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 
 ### Modifiche frequenti
 
-- **Un campo in un elenco**: aggiungilo in `sezioni.ts` e in `larghezze.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
-- **Una regola**: aggiungi un elemento in `dominio/regole/`, con un `id` che non cambierà più.
-- **Un cambio al formato salvato**, come rinominare un campo: aggiungi una migrazione in `migrazioni.ts`.
+- **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
+- **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
+- **Un cambio al formato salvato**, come rinominare un campo: i piani già salvati perdono quel valore. Se ci sono piani da conservare, serve prima una conversione.
+
+### Lingua e glossario
+
+Il codice è in inglese. Commenti, documentazione, nomi dei test e testi mostrati alla persona sono in italiano. Restano in italiano i concetti fiscali senza un equivalente, come `ires` e `irap`.
+
+| Nel codice | Significato |
+|---|---|
+| `plan`, `section`, `item` | Piano, elenco del piano, voce di un elenco |
+| `gate` | Verifica per decidere se proseguire: `demand` domanda, `finances` conti, `objections` critiche |
+| `rule` | Regola che produce un punto aperto |
+| `basis` | Che cosa sostiene un'affermazione: `hypothesis` ipotesi, `estimate` stima, `fact` fatto |
+| `lever` | Leva: un numero che gli scenari fanno variare, come prezzo o volume |
+| `shock` | Imprevisto: una sola variazione del worst case, applicata al caso base |
+| `breakingPoint` | Punto di rottura: quanto deve peggiorare una leva per finire la cassa |
+| `stopPlan`, `stopCash` | Piano di uscita e soglia di cassa sotto cui fermarsi |
+| `contingencyPlan` | Che cosa fare se si avvicina il worst case |
+| `equity`, `loan` | Capitale proprio, prestito |
+| `operatingMargin` | Margine operativo lordo (EBITDA) |
+| `taxAdvance`, `taxBalanceMonth` | Acconti delle imposte, mese del saldo |
+| `taxRegime` | `corporate` società, con IRES e IRAP; `flat` aliquota unica |
+| `vatRegime`, `vatPosition` | Liquidazione dell'IVA; IVA a debito (positiva) o a credito (negativa) |
+| `socialCharges` | Oneri sul lordo del personale, come contributi INPS e TFR |
+| `makeOrBuy`, `isCore` | Attività da fare in casa o comprare; se è il cuore del business |
 
 ## Sviluppo
 
@@ -66,7 +89,7 @@ Serve Node.js 24.
 | `npm run test:e2e` | Test nel browser, con Chrome installato |
 | `npm run typecheck` e `npm run lint` | Controllo dei tipi e dello stile |
 
-`npm start` risponde solo da questo computer. Le variabili `INDIRIZZO` e `HOST_AMMESSI` cambiano dove ascolta e con quali nomi si può raggiungere.
+`npm start` risponde solo da questo computer. Le variabili `BIND_ADDRESS` e `ALLOWED_HOSTS` cambiano dove ascolta e con quali nomi si può raggiungere.
 
 ## Prima di metterla in rete
 

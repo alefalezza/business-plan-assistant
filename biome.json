@@ -7,7 +7,7 @@
       "test/**",
       "*.ts",
       "*.json",
-      "!test/caso-di-prova.json",
+      "!test/reference-case.json",
       "!package-lock.json",
       "!**/*.svg"
     ]

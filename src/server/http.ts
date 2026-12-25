@@ -2,9 +2,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { z } from 'zod';
 
-const MAX_CORPO = 2_000_000;
+const MAX_BODY = 2_000_000;
 
-export const INTESTAZIONI_SICUREZZA = {
+export const SECURITY_HEADERS = {
   'content-security-policy':
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'x-content-type-options': 'nosniff',
@@ -12,46 +12,45 @@ export const INTESTAZIONI_SICUREZZA = {
 };
 
 /** Errore da mostrare a chi ha fatto la richiesta. */
-export class ErroreHttp extends Error {
-  readonly stato: number;
-  constructor(stato: number, messaggio: string) {
-    super(messaggio);
-    this.stato = stato;
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
   }
 }
 
-export const rispondiJson = (res: ServerResponse, stato: number, dati: unknown) => {
-  res.writeHead(stato, {
-    ...INTESTAZIONI_SICUREZZA,
+export const sendJson = (res: ServerResponse, status: number, data: unknown) => {
+  res.writeHead(status, {
+    ...SECURITY_HEADERS,
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store',
   });
-  res.end(JSON.stringify(dati));
+  res.end(JSON.stringify(data));
 };
 
-const leggiCorpo = async (req: IncomingMessage) => {
-  const pezzi: Buffer[] = [];
-  let peso = 0;
-  for await (const pezzo of req) {
-    peso += pezzo.length;
-    if (peso > MAX_CORPO) throw new ErroreHttp(413, 'Piano troppo grande');
-    pezzi.push(pezzo);
+const readBody = async (req: IncomingMessage) => {
+  const chunks: Buffer[] = [];
+  let weight = 0;
+  for await (const chunk of req) {
+    weight += chunk.length;
+    if (weight > MAX_BODY) throw new HttpError(413, 'Piano troppo grande');
+    chunks.push(chunk);
   }
-  return Buffer.concat(pezzi).toString('utf8');
+  return Buffer.concat(chunks).toString('utf8');
 };
 
 /** Corpo JSON della richiesta, controllato con lo schema indicato. */
-export const leggiJson = async <T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<T> => {
-  if (!/^application\/json\b/.test(req.headers['content-type'] ?? ''))
-    throw new ErroreHttp(415, 'Serve JSON');
-  const corpo = await leggiCorpo(req);
-  let dati: unknown;
+export const readJson = async <T>(req: IncomingMessage, schema: z.ZodType<T>): Promise<T> => {
+  if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) throw new HttpError(415, 'Serve JSON');
+  const body = await readBody(req);
+  let data: unknown;
   try {
-    dati = JSON.parse(corpo);
+    data = JSON.parse(body);
   } catch {
-    throw new ErroreHttp(400, 'JSON non valido');
+    throw new HttpError(400, 'JSON non valido');
   }
-  const esito = schema.safeParse(dati);
-  if (!esito.success) throw new ErroreHttp(400, 'Dati non validi');
-  return esito.data;
+  const outcome = schema.safeParse(data);
+  if (!outcome.success) throw new HttpError(400, 'Dati non validi');
+  return outcome.data;
 };
