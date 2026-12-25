@@ -3,6 +3,7 @@ import { createPlan, expect, goTo, saved, test } from './app.ts';
 test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => {
   await createPlan(app, 'Panificio');
   await app.getByLabel(/^Problema/).fill('Il pane fresco finisce alle dieci.');
+  await app.locator('#f-businessType').selectOption('production');
   await goTo(app, 'Piano economico');
   const price = app.getByLabel('Prezzo senza IVA (€)');
   await price.pressSequentially('3.50');
@@ -17,6 +18,7 @@ test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => 
   await expect(app.locator('#f-economics-revenueLines-0-price')).toHaveValue('3.5');
   await goTo(app, 'Idea');
   await expect(app.getByLabel(/^Problema/)).toHaveValue('Il pane fresco finisce alle dieci.');
+  await expect(app.locator('#f-businessType')).toHaveValue('production');
 });
 
 test('cambiare piano non mescola i dati e non perde modifiche', async ({ app }) => {

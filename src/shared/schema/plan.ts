@@ -244,6 +244,6 @@ export const readPath = (plan: Plan, path: string): unknown =>
 export const writePath = (plan: Plan, path: string, value: unknown) => {
   const keys = path.split('.');
   const last = keys.pop() as string;
-  const container = readPath(plan, keys.join('.')) as Record<string, unknown>;
+  const container = (keys.length ? readPath(plan, keys.join('.')) : plan) as Record<string, unknown>;
   container[last] = value;
 };
