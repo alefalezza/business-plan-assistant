@@ -6,12 +6,12 @@ L'app gira tutta nel browser. È fatta di soli file, senza un server proprio, e 
 
 ## Avvio sul proprio computer
 
-1. Installa [Node.js 24](https://nodejs.org/).
+1. Installa [Node.js 24](https://nodejs.org/) e [pnpm](https://pnpm.io/installation).
 2. Apri un terminale nella cartella del progetto ed esegui:
 
    ```sh
-   npm ci
-   npm start
+   pnpm install
+   pnpm start
    ```
 
 3. Apri <http://127.0.0.1:8080>. Usa sempre questo indirizzo: per il browser `localhost` è un altro sito, con un altro archivio.
@@ -118,16 +118,16 @@ Il codice è in inglese. Commenti, documentazione, nomi dei test e testi mostrat
 
 ## Sviluppo
 
-Serve Node.js 24.
+Servono Node.js 24 e pnpm, nella versione indicata in `package.json`.
 
 | Comando | Cosa fa |
 |---|---|
-| `npm start` | Prepara i file e avvia l'app su <http://127.0.0.1:8080> |
-| `npm run dev` | Come sopra, con aggiornamento immediato e senza uso offline |
-| `npm run build` | Prepara in `dist/` i file da pubblicare |
-| `npm test` | Test unitari |
-| `npm run test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
-| `npm run typecheck` e `npm run lint` | Controllo dei tipi e dello stile |
+| `pnpm start` | Prepara i file e avvia l'app su <http://127.0.0.1:8080> |
+| `pnpm dev` | Come sopra, con aggiornamento immediato e senza uso offline |
+| `pnpm build` | Prepara in `dist/` i file da pubblicare |
+| `pnpm test` | Test unitari |
+| `pnpm test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
+| `pnpm typecheck` e `pnpm lint` | Controllo dei tipi e dello stile |
 
 ## Pubblicazione
 
@@ -136,7 +136,7 @@ Serve Node.js 24.
 L'indirizzo si imposta con la variabile d'ambiente `PUBLIC_URL`, oppure nel file `.env` (vedi `.env.example`):
 
 ```sh
-PUBLIC_URL=https://esempio.it/piano/ npm run build
+PUBLIC_URL=https://esempio.it/piano/ pnpm build
 ```
 
 È facoltativa: senza, gli stessi file funzionano a qualunque indirizzo. Con la variabile la pagina dichiara il proprio indirizzo ufficiale e i percorsi partono dalla sua sottocartella. Cambiando indirizzo i piani già scritti non seguono: vanno scaricati dal vecchio e caricati nel nuovo.

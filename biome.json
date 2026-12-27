@@ -9,7 +9,7 @@
       "*.ts",
       "*.json",
       "!test/reference-case.json",
-      "!package-lock.json",
+      "!pnpm-lock.yaml",
       "!**/*.svg"
     ]
   },

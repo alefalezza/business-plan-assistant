@@ -31,7 +31,7 @@ Vedi proposal.md per la motivazione. Vincoli trovati:
 
 **Test**: `test/e2e/app.ts` usa un piccolo server di soli file, che sta in `test/support`. Per l'uso senza rete si spegne quel server, prova più severa della simulazione del browser.
 
-**Uso sul proprio computer**: `npm start`, che prepara i file e avvia l'anteprima di Vite. Docker non serve più; chi lo vuole può servire `dist` con qualunque immagine di server web.
+**Uso sul proprio computer**: `pnpm start`, che prepara i file e avvia l'anteprima di Vite. Docker non serve più; chi lo vuole può servire `dist` con qualunque immagine di server web.
 
 ## Risks / Trade-offs
 
