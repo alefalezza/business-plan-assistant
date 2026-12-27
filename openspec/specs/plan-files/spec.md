@@ -24,6 +24,17 @@ Il sistema SHALL rifiutare i file che non sa leggere spiegando il motivo, e MUST
 - **WHEN** la persona carica un file con una versione del formato successiva a quella conosciuta
 - **THEN** il sistema dice di aggiornare l'app e nulla cambia
 
+### Requirement: Scaricamento di un progetto
+Il sistema SHALL permettere di scaricare un singolo progetto dalla sua card in dashboard e da ogni passo del progetto aperto.
+
+#### Scenario: Dalla dashboard
+- **WHEN** la persona sceglie di scaricare un progetto dal menu della sua card
+- **THEN** il file contiene solo quel progetto
+
+#### Scenario: Durante la compilazione
+- **WHEN** la persona scarica il progetto da un passo qualsiasi
+- **THEN** il file contiene anche le ultime modifiche
+
 ### Requirement: Scaricamento di tutti i progetti
 Il sistema SHALL permettere dalla dashboard di scaricare in un solo file tutti i progetti salvati.
 

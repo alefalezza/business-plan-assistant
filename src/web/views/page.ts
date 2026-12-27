@@ -8,6 +8,7 @@ import { advisorPanel } from '../advisor/panel.ts';
 import { type App, DASHBOARD } from '../app.ts';
 import { issueList, NOT_KEPT, SAVE_FAILED } from '../components/common.ts';
 import { importDialog } from '../components/planFiles.ts';
+import { downloadProject } from '../importExport.ts';
 import { assetsView } from './assets.ts';
 import { createDashboardView } from './dashboard.ts';
 import { decisionsView } from './decisions.ts';
@@ -61,6 +62,9 @@ const header = (app: App) => {
       <div class="top">
         <b>Assistente business plan</b>
         <a class="btn" href="#${DASHBOARD}">Dashboard</a>
+        <button class="btn" id="download-project" @click=${() => downloadProject(app, plan)}>
+          Scarica il progetto
+        </button>
         <button class="btn ai" id="open-advisor" @click=${toggleAdvisor}>Consulente IA</button>
       </div>
       <div class="head">

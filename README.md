@@ -55,7 +55,7 @@ La dashboard iniziale elenca i progetti: da lì li apri, li crei e li elimini. O
 
 I piani stanno solo nel browser con cui li scrivi, su questo computer: non vengono inviati a un server. Fa eccezione il consulente IA, che invia il piano aperto al destinatario scelto quando gli fai una domanda.
 
-- **Un altro browser, un altro computer o un altro indirizzo dell'app non li vede.** Per spostarli scarica un file e caricalo dalla dashboard.
+- **Un altro browser, un altro computer o un altro indirizzo dell'app non li vede.** Per spostarli scarica un file, con «Scarica il progetto» o «Scarica tutti i progetti», e caricalo dalla dashboard.
 - **Il browser può perderli**, per esempio se cancelli i dati dei siti, se manca spazio o se non usi l'app da tempo. Scarica spesso una copia: la dashboard dice quando l'hai fatto l'ultima volta.
 - **Chi usa lo stesso profilo del browser li può leggere.**
 - **I file scaricati non sono cifrati.** Dal riepilogo puoi escludere la conversazione con il consulente, utile se condividi il piano.

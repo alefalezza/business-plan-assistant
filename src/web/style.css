@@ -93,7 +93,8 @@ p {
 }
 .head {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  /* Gli importi non si restringono: cede il titolo. */
+  grid-template-columns: minmax(0, 1.25fr) minmax(min-content, 1fr);
   gap: 24px 48px;
   align-items: end;
 }
@@ -103,7 +104,7 @@ p {
 }
 .figs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(min-content, 1fr));
   gap: 12px;
 }
 .figs div {
@@ -114,6 +115,7 @@ p {
 }
 .figs strong {
   display: block;
+  white-space: nowrap;
   font:
     600 clamp(19px, 2.3vw, 27px) / 1.15 Outfit,
     Inter,
@@ -612,6 +614,13 @@ dialog form {
   }
 }
 @media (max-width: 600px) {
+  .figs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .figs div {
+    flex: 1 1 0;
+  }
   table {
     font-size: 14px;
   }
@@ -1173,12 +1182,15 @@ em.ai {
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--bad);
+  color: var(--ink);
   font:
     500 15px Inter,
     sans-serif;
   text-align: left;
   cursor: pointer;
+}
+.menu button.danger {
+  color: var(--bad);
 }
 .menu button:hover {
   background: var(--soft);

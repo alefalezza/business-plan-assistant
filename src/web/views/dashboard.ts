@@ -7,7 +7,7 @@ import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../sha
 import type { App } from '../app.ts';
 import { NOT_KEPT, SAVE_FAILED } from '../components/common.ts';
 import { loadButton } from '../components/planFiles.ts';
-import { downloadPlans } from '../importExport.ts';
+import { downloadPlans, downloadProject } from '../importExport.ts';
 import { recall, remember } from '../state/browserMemory.ts';
 
 const EXAMPLE_HIDDEN = 'bpa-example-hidden';
@@ -31,11 +31,11 @@ const placeMenu = (e: ToggleEvent) => {
   menu.style.top = `${bottom + scrollY + 4}px`;
 };
 
-const projectMenu = (plan: Plan, askDelete: (plan: Plan) => void) => {
+const projectMenu = (app: App, plan: Plan, askDelete: (plan: Plan) => void) => {
   const id = `menu-${plan.id}`;
-  const choose = () => {
+  const choose = (action: () => void) => () => {
     document.getElementById(id)?.hidePopover();
-    askDelete(plan);
+    action();
   };
   return html`<button
       class="menu-button"
@@ -47,7 +47,8 @@ const projectMenu = (plan: Plan, askDelete: (plan: Plan) => void) => {
       </svg>
     </button>
     <div class="menu" id=${id} popover @toggle=${placeMenu}>
-      <button @click=${choose}>Elimina</button>
+      <button @click=${choose(() => downloadProject(app, plan))}>Scarica il progetto</button>
+      <button class="danger" @click=${choose(() => askDelete(plan))}>Elimina</button>
     </div>`;
 };
 
@@ -57,7 +58,7 @@ const projectCard = (app: App, plan: Plan, askDelete: (plan: Plan) => void) => {
   return html`<li class="project">
     <div class="project-top">
       <h2>${projectName(plan)}</h2>
-      ${projectMenu(plan, askDelete)}
+      ${projectMenu(app, plan, askDelete)}
     </div>
     <p class="project-summary">${plan.idea.summary}</p>
     <p class="project-info">

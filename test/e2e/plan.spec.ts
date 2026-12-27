@@ -167,3 +167,31 @@ test('due schede aperte sullo stesso piano: si sceglie quale copia tenere', asyn
   await expect(app.getByLabel(/^Problema/)).toHaveValue('Scritto nell’altra scheda');
   await saved(app);
 });
+
+test('gli importi in testata non si sovrappongono, neppure con il consulente aperto', async ({ app }) => {
+  await enter(app, EXAMPLE);
+  await app.getByRole('button', { name: 'Consulente IA' }).click();
+  // Importi più lunghi di quelli dell'esempio.
+  await app.locator('#figs strong').evaluateAll((all) => {
+    for (const x of all) x.textContent = '-1.104.145 €';
+  });
+  for (const width of [1600, 1300, 1000, 900, 700, 390, 320]) {
+    await app.setViewportSize({ width, height: 900 });
+    const overlaps = await app.locator('#figs strong').evaluateAll((all) => {
+      const boxes = all.map((x) => {
+        const range = document.createRange();
+        range.selectNodeContents(x);
+        return range.getBoundingClientRect();
+      });
+      const band = document.querySelector('.band .wrap')?.getBoundingClientRect().right ?? 0;
+      return boxes.some(
+        (a, i) =>
+          a.right > band ||
+          boxes.some(
+            (b, j) => j > i && a.right > b.left && b.right > a.left && a.bottom > b.top && b.bottom > a.top,
+          ),
+      );
+    });
+    expect(overlaps, `larghezza ${width}`).toBe(false);
+  }
+});

@@ -58,3 +58,12 @@ export const downloadPlans = ({ protection }: App, name: string, plans: readonly
   download(name, 'json', 'application/json', writePlanFile(plans, { chat }));
   protection.markCopied(plans.map((p) => p.id));
 };
+
+/** Scarica un progetto intero e avvisa se il file contiene anche la conversazione. */
+export const downloadProject = (app: App, plan: Plan) => {
+  downloadPlans(app, plan.idea.name, [plan]);
+  if (plan.chat.length)
+    app.toasts.show(
+      'Il file contiene anche la conversazione con il consulente. Dal Riepilogo puoi escluderla.',
+    );
+};

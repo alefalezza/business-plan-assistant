@@ -100,3 +100,21 @@ test('la conversazione si può escludere dalla copia, e nel browser resta', asyn
   expect(await download()).not.toContain('Domanda riservata');
   await expect(app.locator('.from-user')).toHaveText('Domanda riservata');
 });
+
+test('un singolo progetto si scarica dalla sua card e da ogni passo', async ({ app }) => {
+  const namesIn = (file: string) =>
+    JSON.parse(readFileSync(file, 'utf8')).plans.map((p: { idea: { name: string } }) => p.idea.name);
+  await createPlan(app, 'Primo');
+  await toDashboard(app);
+  await createPlan(app, 'Secondo');
+  await goTo(app, 'Rischi');
+  expect(namesIn(await downloadWith(app, 'Scarica il progetto'))).toEqual(['Secondo']);
+  await toDashboard(app);
+  const first = card(app, 'Primo');
+  await expect(first).toContainText('Copia mai scaricata');
+  await first.getByRole('button', { name: 'Altre azioni' }).click();
+  const download = app.waitForEvent('download');
+  await first.getByRole('button', { name: 'Scarica il progetto' }).click();
+  expect(namesIn(await (await download).path())).toEqual(['Primo']);
+  await expect(first).toContainText('Copia scaricata il');
+});
