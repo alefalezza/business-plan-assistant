@@ -1,7 +1,8 @@
 import { html } from 'lit-html';
 import type { App } from '../app.ts';
 import { stepHeader } from '../components/common.ts';
-import { accountsToCsv, download, importPlan } from '../importExport.ts';
+import { loadButton } from '../components/planFiles.ts';
+import { accountsToCsv, download, downloadPlans } from '../importExport.ts';
 import { planDocument } from './planDocument.ts';
 
 const copyText = async ({ toasts }: App) => {
@@ -15,17 +16,11 @@ const copyText = async ({ toasts }: App) => {
   }
 };
 
-const loadCopy = async ({ store, toasts }: App, e: Event) => {
-  const field = e.target as HTMLInputElement;
-  const file = field.files?.[0];
-  if (!file) return;
-  try {
-    store.add(importPlan(await file.text()));
-    toasts.show('Piano caricato.');
-  } catch {
-    toasts.show('Questo file non è una copia di un piano.');
-  }
-  field.value = '';
+/** Il file contiene anche la conversazione, salvo richiesta diversa. */
+const downloadCopy = (app: App) => {
+  const { plan } = app.store;
+  const chat = (document.getElementById('with-chat') as HTMLInputElement).checked;
+  downloadPlans(app, plan.idea.name, [plan], chat);
 };
 
 export const summaryView = (app: App) => {
@@ -34,25 +29,20 @@ export const summaryView = (app: App) => {
   return html`${stepHeader(app, 'Il piano in una pagina', 'Si aggiorna da solo con quello che scrivi nei passi precedenti.')}
     <div class="chips" style="margin-bottom:28px">
       <button class="btn pri" @click=${() => print()}>Stampa o salva in PDF</button>
-      <button class="btn" @click=${() => download(plan, 'csv', 'text/csv', accountsToCsv(store.results))}>
-        Scarica i conti mensili
-      </button>
       <button
         class="btn"
-        @click=${() => download(plan, 'json', 'application/json', JSON.stringify(plan, null, 2))}
+        @click=${() => download(plan.idea.name, 'csv', 'text/csv', accountsToCsv(store.results))}
       >
-        Scarica una copia del piano
+        Scarica i conti mensili
       </button>
+      <button class="btn" @click=${() => downloadCopy(app)}>Scarica una copia del piano</button>
       <button class="btn" @click=${() => copyText(app)}>Copia il testo</button>
-      <span
-        ><input
-          type="file"
-          id="imp"
-          class="vh"
-          accept=".json,application/json"
-          @change=${(e: Event) => loadCopy(app, e)}
-        /><label for="imp" class="btn">Carica una copia</label></span
+      ${loadButton(app, 'Carica una copia')}
+      <label class="check" for="with-chat"
+        ><input type="checkbox" id="with-chat" checked />Nella copia includi la conversazione con il
+        consulente</label
       >
+      <p class="note">La copia non è cifrata: chi ha il file può leggere il piano.</p>
     </div>
     <div class="document">${planDocument(store)}</div>`;
 };

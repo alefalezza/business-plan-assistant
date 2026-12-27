@@ -1,22 +1,15 @@
-/* Ogni test ha il suo server, con un archivio vuoto, e fallisce se la pagina scrive un errore in console. */
-import { mkdtempSync, rmSync } from 'node:fs';
+/* Ogni test ha il suo server e un browser vuoto, e fallisce se la pagina scrive un errore in console. */
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, expect, type Page } from '@playwright/test';
 import { createApp } from '../../src/server/app.ts';
-import { createPlanStore } from '../../src/server/planStore.ts';
 
 export { expect };
 
 export const test = base.extend<{ address: string; app: Page }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright richiede un oggetto destrutturato
   address: async ({}, use) => {
-    const folder = mkdtempSync(join(tmpdir(), 'bpa-e2e-'));
-    const store = createPlanStore(folder);
     const server = createApp({
-      store,
       model: 'finto',
       webDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
       allowedHosts: ['127.0.0.1'],
@@ -50,15 +43,12 @@ export const test = base.extend<{ address: string; app: Page }>({
     await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
     server.closeAllConnections();
     await new Promise((ok) => server.close(ok));
-    store.close();
-    rmSync(folder, { recursive: true });
   },
   app: async ({ page, address }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => {
-      // Un 409 è la risposta prevista quando due schede salvano lo stesso piano.
-      if (m.type() === 'error' && !m.text().includes('409')) errors.push(m.text());
+      if (m.type() === 'error') errors.push(m.text());
     });
     await page.goto(address);
     await use(page);
@@ -83,4 +73,22 @@ export const toDashboard = (page: Page) => page.getByRole('link', { name: 'Dashb
 export const goTo = (page: Page, step: string) =>
   page.getByRole('navigation').getByRole('link', { name: step }).click();
 export const saved = (page: Page) =>
-  expect(page.locator('#status')).toContainText('Salvato su questo computer.');
+  expect(page.locator('#status')).toContainText('Salvato in questo browser.');
+/** Nomi dei piani conservati nel browser. */
+export const storedNames = (page: Page) =>
+  page.evaluate(async () => {
+    const result = <T>(request: IDBRequest<T>) =>
+      new Promise<T>((ok) => {
+        request.onsuccess = () => ok(request.result);
+      });
+    const db = await result(indexedDB.open('business-plan-assistant'));
+    const rows = await result(db.transaction('plans').objectStore('plans').getAll());
+    db.close();
+    return rows.map((r) => r.plan.idea.name as string).sort();
+  });
+/** Scarica un file premendo il pulsante indicato e ne ritorna il percorso. */
+export const downloadWith = async (page: Page, button: string) => {
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: button }).click();
+  return (await download).path();
+};

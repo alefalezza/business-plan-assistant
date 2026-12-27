@@ -15,7 +15,7 @@ Web app in italiano che guida nella costruzione e nella validazione di un busine
 
 4. Apri <http://localhost:8080>.
 
-Per fermare l'app: `docker compose down`. I piani restano salvati. Attenzione: `docker compose down -v` cancella anche i piani.
+Per fermare l'app: `docker compose down`. I piani restano nel browser.
 
 ## Attivare il consulente IA
 
@@ -31,7 +31,14 @@ La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il
 
 La dashboard iniziale elenca i progetti: da lì li apri, li crei e li elimini. Ogni progetto contiene un piano.
 
-I piani sono in un file SQLite nel volume Docker `business-plan_data`. Dal riepilogo puoi scaricare una copia di ogni piano e ricaricarla.
+I piani stanno solo nel browser con cui li scrivi, su questo computer: non vengono inviati a un server. Fa eccezione il consulente IA, che invia ad Anthropic il piano aperto quando gli fai una domanda.
+
+- **Un altro browser o un altro computer non li vede.** Per spostarli scarica un file e caricalo dalla dashboard.
+- **Il browser può perderli**, per esempio se cancelli i dati dei siti, se manca spazio o se non usi l'app da tempo. Scarica spesso una copia: la dashboard dice quando l'hai fatto l'ultima volta.
+- **Chi usa lo stesso profilo del browser li può leggere.**
+- **I file scaricati non sono cifrati.** Dal riepilogo puoi escludere la conversazione con il consulente, utile se condividi il piano.
+
+Se carichi un progetto che c'è già, l'app mostra le date delle due copie e chiede se sostituirlo o tenere entrambi.
 
 Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale copia tenere.
 
@@ -44,7 +51,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
 | `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
 | `src/web/` | Interfaccia: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
-| `src/server/` | Server Node.js, archivio SQLite, collegamento a Claude |
+| `src/server/` | Server Node.js, collegamento a Claude |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
 | `test/e2e/` | Prove nel browser |
 
@@ -55,7 +62,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 - **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
 - **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
 - **Un consiglio o una fonte**: `content/bootstrap.ts` e `content/sources.ts`. Ogni fonte ha autorevolezza, valore pratico e limiti. Gli incentivi cambiano: ricontrollali e aggiorna la data nel limite della fonte.
-- **Un cambio al formato salvato**, come rinominare un campo: i piani già salvati perdono quel valore. Se ci sono piani da conservare, serve prima una conversione.
+- **Un cambio al formato salvato**, come rinominare un campo: aumenta `PLAN_FORMAT_VERSION` in `schema/planFile.ts` e converti lì le versioni precedenti. Senza, i piani già salvati perdono quel valore.
 
 ### Lingua e glossario
 
@@ -92,7 +99,7 @@ Serve Node.js 24.
 | `npm run build`, poi `npm start` | Prepara l'interfaccia e avvia l'app su <http://localhost:8080> |
 | `npm run dev` | Interfaccia con aggiornamento immediato; richiede `npm start` in un altro terminale |
 | `npm test` | Test unitari |
-| `npm run test:e2e` | Test nel browser, con Chrome installato |
+| `npm run test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
 | `npm run typecheck` e `npm run lint` | Controllo dei tipi e dello stile |
 
 `npm start` risponde solo da questo computer. Le variabili `BIND_ADDRESS` e `ALLOWED_HOSTS` cambiano dove ascolta e con quali nomi si può raggiungere.

@@ -3,19 +3,19 @@
  * un errore su un piano non blocca gli altri e non viene dimenticato cambiando piano.
  */
 import type { Plan } from '../../shared/schema/plan.ts';
-import { ConflictError, type PlanTransport, type RemotePlan } from './api.ts';
+import { ConflictError, type PlanTransport, type StoredPlan } from './transport.ts';
 
 export type SaveStatus = 'saved' | 'saving' | 'error' | 'conflict';
 
 interface Entry {
-  /** Come deve essere sul server; null se va eliminato. */
+  /** Come deve essere nell'archivio; null se va eliminato. */
   plan: Plan | null;
-  /** Versione del server da cui partono le modifiche; zero se non c'è ancora. */
+  /** Versione dell'archivio da cui partono le modifiche; zero se non c'è ancora. */
   version: number;
   pending: boolean;
   inFlight: boolean;
   error: boolean;
-  conflict: RemotePlan | null;
+  conflict: StoredPlan | null;
   timer: ReturnType<typeof setTimeout> | null;
 }
 interface Options {
@@ -52,7 +52,7 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
     e.timer = setTimeout(() => send(id), delay);
   };
 
-  const send = async (id: string, onClose = false): Promise<void> => {
+  const send = async (id: string): Promise<void> => {
     const e = entry(id);
     if (e.timer) clearTimeout(e.timer);
     e.timer = null;
@@ -60,9 +60,9 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
     e.pending = false;
     e.inFlight = true;
     try {
-      if (e.plan) e.version = await transport.save(e.plan, e.version, onClose);
+      if (e.plan) e.version = await transport.save(e.plan, e.version);
       else {
-        await transport.remove(id, onClose);
+        await transport.remove(id);
         e.version = 0;
       }
       e.error = false;
@@ -86,14 +86,14 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
   };
 
   return {
-    /** Registra la versione di un piano appena letto dal server. */
+    /** Registra la versione di un piano appena letto dall'archivio. */
     register(id: string, version: number) {
       entry(id).version = version;
     },
     save: (plan: Plan) => mark(plan.id, plan, debounceDelay),
     remove: (id: string) => mark(id, null, 0),
     /** Invia subito ciò che è in attesa. */
-    clear: () => Promise.all([...entries.keys()].map((id) => send(id))),
+    flush: () => Promise.all([...entries.keys()].map((id) => send(id))),
 
     /** Stato di tutti i salvataggi; un conflitto conta solo per il piano aperto. */
     status(currentId: string): SaveStatus {
@@ -103,7 +103,7 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
       return all.some((e) => !e.conflict && (e.pending || e.inFlight)) ? 'saving' : 'saved';
     },
 
-    /** Tiene la copia locale: il prossimo invio sostituisce quella del server. */
+    /** Tiene la copia locale: il prossimo invio sostituisce quella salvata. */
     keepLocal(id: string) {
       const e = entry(id);
       if (!e.conflict) return;
@@ -111,7 +111,7 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
       e.conflict = null;
       schedule(id, 0);
     },
-    /** Rinuncia alle modifiche locali e ritorna la copia del server. */
+    /** Rinuncia alle modifiche locali e ritorna la copia salvata. */
     takeRemote(id: string): unknown {
       const e = entry(id);
       if (!e.conflict) return null;
@@ -120,14 +120,13 @@ export const createSaveQueue = ({ transport, onChange, debounceDelay = 600, retr
       return plan;
     },
 
-    /** Ultimo invio mentre la pagina si chiude. Ritorna vero se qualcosa rischia di andare perso. */
+    /**
+     * Ultimo tentativo mentre la pagina si chiude. Una scrittura avviata ora può non finire: ritorna vero
+     * se qualcosa rischia di andare perso.
+     */
     onClose(): boolean {
-      const atRisk = [...entries.values()].some(
-        (e) =>
-          e.pending &&
-          (e.error || e.inFlight || !!e.conflict || (e.plan && !transport.sendableOnClose(e.plan))),
-      );
-      for (const id of entries.keys()) void send(id, true);
+      const atRisk = [...entries.values()].some((e) => e.pending || e.inFlight);
+      for (const id of entries.keys()) void send(id);
       return atRisk;
     },
   };

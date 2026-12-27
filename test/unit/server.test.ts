@@ -8,11 +8,9 @@ import { afterEach, beforeEach, test, vi } from 'vitest';
 import { createAdvisor } from '../../src/server/advisor/respond.ts';
 import { createApp } from '../../src/server/app.ts';
 import { readConfig } from '../../src/server/config.ts';
-import { createPlanStore, type PlanStore } from '../../src/server/planStore.ts';
 import type { AdvisorEvent } from '../../src/shared/protocol.ts';
 
 let folder: string;
-let store: PlanStore;
 let server: Server;
 let base: string;
 const cleanups: (() => void)[] = [];
@@ -25,9 +23,7 @@ const subscribe = (s: Server) =>
 beforeEach(async () => {
   folder = mkdtempSync(join(tmpdir(), 'bpa-'));
   writeFileSync(join(folder, 'index.html'), 'pagina');
-  store = createPlanStore(folder);
   server = createApp({
-    store,
     advisor: null,
     model: 'prova',
     webDir: folder,
@@ -38,45 +34,18 @@ beforeEach(async () => {
 afterEach(() => {
   server.closeAllConnections();
   server.close();
-  store.close();
   for (const close of cleanups.splice(0)) close();
   rmSync(folder, { recursive: true });
 });
 
-const put = (id: string, body: unknown) =>
-  fetch(`${base}/api/plans/${id}`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
 /** fetch non permette di cambiare l'header Host. */
-const statusWith = (headers: Record<string, string>, path = '/api/plans') =>
+const statusWith = (headers: Record<string, string>, path = '/api/status') =>
   new Promise<number | undefined>((ok) => {
     request(`${base}${path}`, { headers }, (r) => {
       r.resume();
       ok(r.statusCode);
     }).end();
   });
-
-test('salva, rilegge ed elimina un piano, contando le versioni', async () => {
-  const plan = { id: 'a', updatedAt: 1, idea: { name: 'A' } };
-  assert.deepEqual(await (await put('a', { plan, version: 0 })).json(), { version: 1 });
-  const after = { ...plan, updatedAt: 2 };
-  assert.deepEqual(await (await put('a', { plan: after, version: 1 })).json(), { version: 2 });
-  assert.deepEqual(await (await fetch(`${base}/api/plans`)).json(), [{ plan: after, version: 2 }]);
-  await fetch(`${base}/api/plans/a`, { method: 'DELETE' });
-  assert.deepEqual(await (await fetch(`${base}/api/plans`)).json(), []);
-});
-
-test('chi parte da una versione superata riceve un conflitto, non un falso "salvato"', async () => {
-  await put('a', { plan: { id: 'a', updatedAt: 1 }, version: 0 });
-  await put('a', { plan: { id: 'a', updatedAt: 2 }, version: 1 });
-  const conflict = await put('a', { plan: { id: 'a', updatedAt: 3 }, version: 1 });
-  assert.equal(conflict.status, 409);
-  assert.deepEqual(await conflict.json(), { plan: { id: 'a', updatedAt: 2 }, version: 2 });
-  // Nuovo tentativo dopo una risposta andata persa: il contenuto è già quello.
-  assert.equal((await put('a', { plan: { id: 'a', updatedAt: 2 }, version: 1 })).status, 200);
-});
 
 test('risponde solo a questo computer e alle proprie pagine', async () => {
   assert.equal(readConfig({}).address, '127.0.0.1');
@@ -87,16 +56,14 @@ test('risponde solo a questo computer e alle proprie pagine', async () => {
 });
 
 test('richieste non valide ricevono un errore chiaro', async () => {
-  assert.equal((await put('a', { plan: { id: 'b' }, version: 0 })).status, 400);
-  assert.equal((await put('a', { plan: { id: 'a' } })).status, 400);
-  assert.equal((await fetch(`${base}/api/plans/a`, { method: 'PUT', body: 'x' })).status, 415);
   assert.equal((await fetch(`${base}/api/other`)).status, 404);
   const advisor = await fetch(`${base}/api/advisor`, { method: 'POST' });
   assert.equal(advisor.status, 503);
   assert.equal((await fetch(`${base}/`)).status, 200);
   assert.equal(await statusWith({}, '/%E0%A4%A'), 400);
   assert.equal(await statusWith({}, '/..%2f..%2fpackage.json'), 404);
-  assert.equal(await statusWith({}, '/plans.sqlite'), 404);
+  for (const method of ['GET', 'PUT', 'DELETE'])
+    assert.equal((await fetch(`${base}/api/plans`, { method })).status, 404); // i piani non passano dal server
 });
 
 /** API finta: risponde in streaming con i blocchi indicati, uno scambio alla volta. */

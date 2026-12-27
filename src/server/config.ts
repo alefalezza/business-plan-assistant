@@ -12,7 +12,6 @@ export const readConfig = (env: Environment = process.env) => ({
     .split(',')
     .map((x) => x.trim().toLowerCase())
     .filter(Boolean),
-  dataDir: env.DATA_DIR || './data',
   webDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
   model: env.AI_MODEL?.trim() || 'claude-opus-5-6',
   apiKey: env.ANTHROPIC_API_KEY?.trim() || undefined,

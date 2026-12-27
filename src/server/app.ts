@@ -1,45 +1,22 @@
-/* Server dell'app: file statici, archivio dei piani e consulente IA. */
+/* Server dell'app: file statici e consulente IA. */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { z } from 'zod';
 import { type AdvisorRequest, advisorRequestSchema, type SendEvent } from '../shared/protocol.ts';
 import { HttpError, readJson, SECURITY_HEADERS, sendJson } from './http.ts';
-import type { PlanStore } from './planStore.ts';
 import { serveFile } from './staticFiles.ts';
 
 export type Advisor = (request: AdvisorRequest, send: SendEvent, signal: AbortSignal) => Promise<void>;
 
 interface Dependencies {
-  store: PlanStore;
   /** Null se manca la chiave API. */
   advisor: Advisor | null;
   model: string;
   webDir: string;
   allowedHosts: readonly string[];
 }
-type Handler = (req: IncomingMessage, res: ServerResponse, id: string) => Promise<void> | void;
+type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void;
 
-const saveSchema = z.object({
-  version: z.number().int().min(0),
-  plan: z.looseObject({ id: z.string(), updatedAt: z.number().optional() }),
-});
-
-const createRoutes = ({ store, advisor, model }: Dependencies): Record<string, Handler> => ({
+const createRoutes = ({ advisor, model }: Dependencies): Record<string, Handler> => ({
   'GET /api/status': (_req, res) => sendJson(res, 200, { ai: !!advisor, model }),
-
-  'GET /api/plans': (_req, res) => sendJson(res, 200, store.all()),
-
-  'PUT /api/plans/:id': async (req, res, id) => {
-    const { plan, version } = await readJson(req, saveSchema);
-    if (plan.id !== id) throw new HttpError(400, 'Identificativo non coerente');
-    const result = store.save(plan, version);
-    if (result.outcome === 'conflict') sendJson(res, 409, result.current);
-    else sendJson(res, 200, { version: result.version });
-  },
-
-  'DELETE /api/plans/:id': (_req, res, id) => {
-    store.remove(id);
-    sendJson(res, 200, { ok: true });
-  },
 
   'POST /api/advisor': async (req, res) => {
     if (!advisor) throw new HttpError(503, 'Consulente IA non configurato');
@@ -75,10 +52,9 @@ export const createApp = (dependencies: Dependencies) => {
       return serveFile(dependencies.webDir, pathname, res);
     }
     checkOrigin(req, dependencies.allowedHosts);
-    const id = /^\/api\/plans\/([\w-]{1,60})$/.exec(pathname)?.[1] ?? '';
-    const route = routes[`${req.method} ${id ? '/api/plans/:id' : pathname}`];
+    const route = routes[`${req.method} ${pathname}`];
     if (!route) throw new HttpError(404, 'Non trovato');
-    return route(req, res, id);
+    return route(req, res);
   };
 
   return createServer(async (req, res) => {

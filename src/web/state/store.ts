@@ -114,6 +114,41 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
       save(plan);
       notify();
     },
+    /**
+     * Inserisce i piani di un file. Quelli già presenti si sostituiscono, oppure diventano copie separate.
+     * La data di modifica resta quella del file. Ritorna la funzione per annullare.
+     */
+    importPlans(incoming: readonly Plan[], whenPresent: 'replace' | 'keepBoth') {
+      const undos = incoming.map((plan) => {
+        plan.updatedAt ||= Date.now();
+        const existing = plans.get(plan.id);
+        if (existing && existing.updatedAt > 0 && whenPresent === 'replace') {
+          const before = structuredClone(existing);
+          // Lo stesso oggetto resta valido per chi lo sta usando.
+          Object.assign(existing, plan);
+          queue.save(existing);
+          return () => {
+            Object.assign(existing, before);
+            if (plans.get(existing.id) === existing) queue.save(existing);
+          };
+        }
+        if (existing && existing.updatedAt > 0) plan.id = newPlan().id;
+        plans.set(plan.id, plan);
+        queue.save(plan);
+        return () => {
+          if (plans.get(plan.id) !== plan) return;
+          plans.delete(plan.id);
+          queue.remove(plan.id);
+        };
+      });
+      derived = null;
+      notify();
+      return () => {
+        for (const undo of undos) undo();
+        derived = null;
+        notify();
+      };
+    },
     /** Cambia un piano, anche se non è quello aperto. Un piano eliminato cambia solo in memoria. */
     update(plan: Plan, change: () => void) {
       change();

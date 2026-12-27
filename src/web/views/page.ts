@@ -6,7 +6,8 @@ import { euro } from '../../shared/formatting.ts';
 import { STEPS, type Step } from '../../shared/steps.ts';
 import { advisorPanel } from '../advisor/panel.ts';
 import { type App, DASHBOARD } from '../app.ts';
-import { issueList } from '../components/common.ts';
+import { issueList, NOT_KEPT, SAVE_FAILED } from '../components/common.ts';
+import { importDialog } from '../components/planFiles.ts';
 import { assetsView } from './assets.ts';
 import { createDashboardView } from './dashboard.ts';
 import { decisionsView } from './decisions.ts';
@@ -35,17 +36,17 @@ const dashboardView = createDashboardView();
 /** Passi che riassumono tutto il piano: mostrano solo i punti critici, di ogni passo. */
 const SUMMARY_STEPS: readonly Step[] = ['validation', 'summary'];
 
-const saveStatusText = ({ store }: App) => {
+const saveStatusText = ({ store, protection }: App) => {
   const { plan, saveStatus } = store;
   if (saveStatus === 'conflict')
     return html`Questo piano è stato modificato in un’altra scheda. Quale copia vuoi tenere?
       <button class="btn" @click=${() => store.resolveConflict('local')}>Questa</button>
       <button class="btn" @click=${() => store.resolveConflict('remote')}>L’altra</button>`;
   const example = plan.isExample ? 'Esempio inventato: numeri, clienti e prove non sono reali. ' : '';
-  if (saveStatus === 'error')
-    return `${example}Salvataggio non riuscito: controlla che l’app sia avviata. Riprovo tra poco.`;
+  if (!protection.available) return example + NOT_KEPT;
+  if (saveStatus === 'error') return example + SAVE_FAILED;
   if (!plan.updatedAt) return `${example}Crea un progetto dalla dashboard per usare i tuoi dati.`;
-  return example + (saveStatus === 'saved' ? 'Salvato su questo computer.' : 'Salvataggio in corso.');
+  return example + (saveStatus === 'saved' ? 'Salvato in questo browser.' : 'Salvataggio in corso.');
 };
 
 const header = (app: App) => {
@@ -159,4 +160,4 @@ const project = (app: App) => {
 };
 
 export const page = (app: App) =>
-  html`${app.store.onDashboard ? dashboardView(app) : project(app)} ${toast(app)}`;
+  html`${app.store.onDashboard ? dashboardView(app) : project(app)} ${importDialog(app)} ${toast(app)}`;

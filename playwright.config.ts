@@ -1,4 +1,17 @@
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@playwright/test';
+
+/** Chrome del computer: quello installato nel modo abituale oppure, su Linux, quello di Flatpak. */
+const localChrome = () => {
+  const flatpak = ['/var/lib/flatpak', `${homedir()}/.local/share/flatpak`].some((folder) =>
+    existsSync(`${folder}/exports/bin/com.google.Chrome`),
+  );
+  if (!flatpak || existsSync('/opt/google/chrome/chrome')) return { channel: 'chrome' };
+  const executablePath = fileURLToPath(new URL('./test/e2e/chrome-flatpak.sh', import.meta.url));
+  return { launchOptions: { executablePath } };
+};
 
 export default defineConfig({
   testDir: 'test/e2e',
@@ -8,7 +21,7 @@ export default defineConfig({
   use: {
     viewport: { width: 1300, height: 900 },
     trace: 'retain-on-failure',
-    // Sul proprio computer basta Chrome; in CI si usa il browser installato da Playwright.
-    ...(process.env.CI ? {} : { channel: 'chrome' }),
+    // In CI si usa il browser installato da Playwright.
+    ...(process.env.CI ? {} : localChrome()),
   },
 });

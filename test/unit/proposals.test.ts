@@ -7,7 +7,7 @@ import { type Proposal, parseSavedProposal } from '../../src/shared/schema/propo
 import { newItem } from '../../src/shared/schema/sections.ts';
 import { applyProposal } from '../../src/web/advisor/applyProposal.ts';
 import { cashScale } from '../../src/web/components/scale.ts';
-import { accountsToCsv, fileName, importPlan } from '../../src/web/importExport.ts';
+import { accountsToCsv, fileName } from '../../src/web/importExport.ts';
 
 const proposal = (p: object) => parseSavedProposal({ reason: '', reference: '', ...p }) as Proposal;
 
@@ -72,13 +72,7 @@ test('conti mensili in CSV: tre scenari per 36 mesi, con la virgola decimale', (
   assert.ok(rows.slice(1).every((r) => r.split(';').length === 18 && !r.includes('.')));
 });
 
-test('una copia caricata diventa un piano nuovo', () => {
-  const original = examplePlan();
-  const copy = importPlan(JSON.stringify(original));
-  assert.notEqual(copy.id, original.id);
-  assert.deepEqual(copy.economics, original.economics);
-  assert.throws(() => importPlan('{}'));
-  assert.throws(() => importPlan('non è JSON'));
+test('il nome del file scaricato non ha accenti né spazi', () => {
   assert.equal(fileName('Caffè & Più'), 'caffe-piu');
 });
 

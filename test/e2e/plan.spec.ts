@@ -1,4 +1,15 @@
-import { card, createPlan, EXAMPLE, enter, expect, goTo, saved, test, toDashboard } from './app.ts';
+import {
+  card,
+  createPlan,
+  EXAMPLE,
+  enter,
+  expect,
+  goTo,
+  saved,
+  storedNames,
+  test,
+  toDashboard,
+} from './app.ts';
 
 test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => {
   await createPlan(app, 'Panificio');
@@ -78,10 +89,9 @@ test('eliminare un progetto chiede conferma e si può annullare', async ({ app }
   await app.locator('#toast').getByRole('button', { name: 'Annulla' }).click();
   await expect(project).toBeVisible();
 
-  const removed = app.waitForResponse((r) => r.request().method() === 'DELETE');
   await askDelete();
   await dialog.getByRole('button', { name: 'Elimina' }).click();
-  await removed;
+  await expect.poll(() => storedNames(app)).toEqual([]);
   await app.reload();
   await expect(card(app, EXAMPLE)).toBeVisible();
   await expect(project).toHaveCount(0);
@@ -119,21 +129,6 @@ test('anche l’esempio si elimina, e si può rimettere', async ({ app }) => {
   await expect(example).toHaveCount(0);
   await app.getByRole('button', { name: 'Rimetti l’esempio' }).click();
   await enter(app, EXAMPLE);
-});
-
-test('una copia scaricata si può ricaricare; un altro file no', async ({ app }) => {
-  await enter(app, EXAMPLE);
-  await goTo(app, 'Riepilogo');
-  const download = app.waitForEvent('download');
-  await app.getByRole('button', { name: 'Scarica una copia del piano' }).click();
-  const file = await (await download).path();
-  const upload = app.locator('#imp');
-  await upload.setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-  await expect(app.locator('#toast')).toContainText('non è una copia');
-  await upload.setInputFiles(file);
-  await expect(app.locator('#toast')).toContainText('Piano caricato.');
-  await toDashboard(app);
-  await expect(card(app, EXAMPLE)).toHaveCount(2);
 });
 
 test('tutti i passi si aprono, e il grafico si legge con la tastiera', async ({ app }) => {

@@ -4,20 +4,20 @@ import { examplePlan } from '../../src/shared/content/example.ts';
 import type { AdvisorEvent } from '../../src/shared/protocol.ts';
 import { newPlan, type Plan } from '../../src/shared/schema/plan.ts';
 import { createConversation } from '../../src/web/advisor/conversation.ts';
-import { ConflictError, type PlanTransport } from '../../src/web/saving/api.ts';
 import { createSaveQueue } from '../../src/web/saving/saveQueue.ts';
+import { ConflictError, type PlanTransport } from '../../src/web/saving/transport.ts';
 import { createStore } from '../../src/web/state/store.ts';
 import { createToasts } from '../../src/web/state/toasts.ts';
 
-/** Server finto, con le stesse regole sulle versioni di quello vero. */
-const createFakeServer = () => {
+/** Archivio finto, con le stesse regole sulle versioni di quello vero. */
+const createFakeArchive = () => {
   const rows = new Map<string, { plan: Plan; version: number }>();
   const server = {
     broken: false,
     rows,
     transport: {
       async save(plan, version) {
-        if (server.broken) throw new Error('rete');
+        if (server.broken) throw new Error('spazio');
         const row = rows.get(plan.id);
         if (row && row.version !== version) throw new ConflictError(structuredClone(row));
         rows.set(plan.id, { plan: structuredClone(plan), version: version + 1 });
@@ -27,13 +27,12 @@ const createFakeServer = () => {
         if (server.broken) throw new Error('rete');
         rows.delete(id);
       },
-      sendableOnClose: () => true,
     } satisfies PlanTransport as PlanTransport,
   };
   return server;
 };
 const create = () => {
-  const server = createFakeServer();
+  const server = createFakeArchive();
   const queue = createSaveQueue({ transport: server.transport, onChange: () => {} });
   const store = createStore({ queue, initial: examplePlan() });
   const addPlan = (name: string) => {
@@ -152,16 +151,62 @@ test('due schede sullo stesso piano: il conflitto si vede e decide la persona', 
   }
 });
 
-test('alla chiusura della pagina si invia ciò che è in attesa e si avvisa se è a rischio', async () => {
+test('alla chiusura si salva ciò che è in attesa, e si avvisa finché non è scritto', async () => {
   const { server, queue, addPlan, rename, saved } = create();
   const a = addPlan('A');
-  assert.equal(queue.onClose(), false);
+  assert.equal(queue.onClose(), true);
   await elapse(0);
   assert.equal(saved(a), 'A');
-  server.broken = true;
+  assert.equal(queue.onClose(), false);
+
+  const { save } = server.transport;
+  server.transport.save = async (...args) => {
+    await new Promise((ok) => setTimeout(ok, 1000));
+    return save(...args);
+  };
   rename(a, 'A2');
   await elapse(700);
-  assert.equal(queue.onClose(), true);
+  assert.equal(queue.onClose(), true); // scrittura in corso
+  await elapse(1000);
+  assert.equal(queue.onClose(), false);
+});
+
+test('quando la pagina va in secondo piano si salva senza aspettare la pausa', async () => {
+  const { queue, addPlan, saved } = create();
+  const a = addPlan('A');
+  void queue.flush();
+  await elapse(0);
+  assert.equal(saved(a), 'A');
+});
+
+test('un piano caricato sostituisce quello presente o gli si affianca, e si può annullare', async () => {
+  for (const whenPresent of ['replace', 'keepBoth'] as const) {
+    const { store, addPlan, saved } = create();
+    const a = addPlan('Originale');
+    await elapse(600);
+    const { updatedAt } = a;
+    const file = structuredClone(a);
+    file.idea.name = 'Dal file';
+    file.updatedAt = 5;
+    const undo = store.importPlans([file], whenPresent);
+    await elapse(600);
+    const names = () => store.plans.filter((p) => p.updatedAt > 0).map((p) => p.idea.name);
+    if (whenPresent === 'replace') {
+      assert.deepEqual(names(), ['Dal file']);
+      assert.equal(store.plan, a); // lo stesso oggetto resta aperto
+      assert.equal(a.updatedAt, 5);
+      assert.equal(saved(a), 'Dal file');
+    } else {
+      assert.deepEqual(names(), ['Originale', 'Dal file']);
+      assert.equal(saved(file), 'Dal file');
+    }
+    undo();
+    await elapse(600);
+    assert.deepEqual(names(), ['Originale']);
+    assert.equal(saved(a), 'Originale');
+    assert.equal(a.updatedAt, updatedAt);
+    if (whenPresent === 'keepBoth') assert.equal(saved(file), undefined);
+  }
 });
 
 const withAdvisor = (events: AdvisorEvent[]) => {

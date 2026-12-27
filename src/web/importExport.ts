@@ -1,8 +1,10 @@
-/* File scaricati e caricati dalla persona. */
+/* File scaricati dalla persona. */
 import type { Results } from '../shared/domain/analysis.ts';
 import { SCENARIOS } from '../shared/domain/levers.ts';
 import type { Month } from '../shared/domain/model/types.ts';
-import { newPlan, type Plan, parsePlan } from '../shared/schema/plan.ts';
+import type { Plan } from '../shared/schema/plan.ts';
+import { writePlanFile } from '../shared/schema/planFile.ts';
+import type { App } from './app.ts';
 
 const COLUMNS: readonly (readonly [title: string, key: keyof Month])[] = [
   ['Unità', 'units'],
@@ -43,17 +45,16 @@ export const fileName = (name: string) =>
     .toLowerCase()
     .slice(0, 50);
 
-export const download = (plan: Plan, extension: string, type: string, content: string) => {
+export const download = (name: string, extension: string, type: string, content: string) => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([content], { type }));
-  link.download = `business-plan-${fileName(plan.idea.name)}.${extension}`;
+  link.download = `business-plan-${fileName(name)}.${extension}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 };
 
-/** Legge una copia scaricata: diventa un piano nuovo e non sostituisce l'originale. */
-export const importPlan = (content: string): Plan => {
-  const data = JSON.parse(content);
-  if (!data?.idea || !data?.economics) throw new Error('Il file non contiene un piano');
-  return parsePlan({ ...data, id: newPlan().id });
+/** Scarica uno o più piani in un file e ricorda la data della copia. */
+export const downloadPlans = ({ protection }: App, name: string, plans: readonly Plan[], chat = true) => {
+  download(name, 'json', 'application/json', writePlanFile(plans, { chat }));
+  protection.markCopied(plans.map((p) => p.id));
 };

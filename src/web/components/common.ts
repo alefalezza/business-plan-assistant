@@ -50,3 +50,9 @@ export const stepHeader = (app: App, title: string, explanation: unknown) =>
           </div>`
         : nothing
     }`;
+
+/** Il browser non concede un archivio. */
+export const NOT_KEPT =
+  'Questo browser non permette di conservare i dati: scarica una copia prima di chiudere, o perdi ciò che hai scritto.';
+export const SAVE_FAILED =
+  'Salvataggio non riuscito: forse lo spazio del browser è finito. Scarica una copia per sicurezza, intanto riprovo.';

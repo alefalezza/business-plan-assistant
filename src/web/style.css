@@ -832,12 +832,14 @@ dialog form {
 }
 #advisor-form .check {
   margin-right: auto;
+}
+.check {
   display: flex;
   gap: 8px;
   align-items: center;
   min-height: 44px;
 }
-#advisor-form input[type="checkbox"] {
+.check input[type="checkbox"] {
   width: 20px;
   min-height: 20px;
   margin: 0;
@@ -1113,6 +1115,21 @@ em.ai {
   color: var(--bg);
   font-size: 32px;
   line-height: 56px;
+}
+.copies {
+  margin-top: 28px;
+}
+.chips > .note {
+  flex-basis: 100%;
+  max-width: none;
+  margin-top: 4px;
+}
+.duplicates {
+  margin: 14px 0;
+  padding-left: 20px;
+}
+.duplicates li + li {
+  margin-top: 10px;
 }
 .restore-example {
   margin-top: 24px;

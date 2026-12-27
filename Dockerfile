@@ -16,10 +16,8 @@ RUN npm ci --omit=dev
 COPY src/server ./src/server
 COPY src/shared ./src/shared
 COPY --from=web /app/dist ./dist
-RUN mkdir /data && chown node:node /data
 # Dentro il contenitore si ascolta ovunque: a limitare l'accesso è la porta pubblicata in compose.yaml
-ENV DATA_DIR=/data PORT=8080 BIND_ADDRESS=0.0.0.0
-VOLUME /data
+ENV PORT=8080 BIND_ADDRESS=0.0.0.0
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s CMD wget -qO- http://127.0.0.1:8080/api/status || exit 1

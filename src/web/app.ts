@@ -2,6 +2,8 @@
 
 import type { Conversation } from './advisor/conversation.ts';
 import type { Chart } from './components/chart.ts';
+import type { PlanImport } from './planImport.ts';
+import type { Protection } from './saving/protection.ts';
 import type { Store } from './state/store.ts';
 import type { Toasts } from './state/toasts.ts';
 
@@ -13,7 +15,7 @@ export interface App {
   conversation: Conversation;
   toasts: Toasts;
   chart: Chart;
-  /** Falso se all’avvio il server non ha dato i piani salvati. */
-  plansLoaded: boolean;
+  protection: Protection;
+  planImport: PlanImport;
   redraw: () => void;
 }

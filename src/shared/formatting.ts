@@ -16,6 +16,10 @@ const day = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium' });
 /** Giorno di un istante in millisecondi, per esempio 5 gen 2027. */
 export const formatDay = (x: number) => day.format(x);
 
+const moment = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short' });
+/** Giorno e ora di un istante in millisecondi. */
+export const formatMoment = (x: number) => moment.format(x);
+
 /** Valore numerico, zero se manca o non è un numero. */
 export const toNumber = (x: unknown) => Number(x) || 0;
 

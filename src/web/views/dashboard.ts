@@ -5,6 +5,9 @@ import { EXAMPLE_ID, examplePlan } from '../../shared/content/example.ts';
 import { formatDay } from '../../shared/formatting.ts';
 import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../shared/schema/plan.ts';
 import type { App } from '../app.ts';
+import { NOT_KEPT, SAVE_FAILED } from '../components/common.ts';
+import { loadButton } from '../components/planFiles.ts';
+import { downloadPlans } from '../importExport.ts';
 import { recall, remember } from '../state/browserMemory.ts';
 
 const EXAMPLE_HIDDEN = 'bpa-example-hidden';
@@ -50,6 +53,7 @@ const projectMenu = (plan: Plan, askDelete: (plan: Plan) => void) => {
 
 const projectCard = (app: App, plan: Plan, askDelete: (plan: Plan) => void) => {
   const saved = plan.updatedAt > 0;
+  const copiedAt = app.protection.copiedAt(plan.id);
   return html`<li class="project">
     <div class="project-top">
       <h2>${projectName(plan)}</h2>
@@ -58,7 +62,7 @@ const projectCard = (app: App, plan: Plan, askDelete: (plan: Plan) => void) => {
     <p class="project-summary">${plan.idea.summary}</p>
     <p class="project-info">
       ${plan.isExample ? 'Esempio con dati inventati' : BUSINESS_TYPES[plan.businessType]}
-      ${saved ? html`<br />Modificato il ${formatDay(plan.updatedAt)}` : nothing}
+      ${saved ? html`<br />Modificato il ${formatDay(plan.updatedAt)}<br />${copiedAt ? `Copia scaricata il ${formatDay(copiedAt)}` : 'Copia mai scaricata'}` : nothing}
     </p>
     <button class="btn pri" aria-label="Accedi a ${projectName(plan)}" @click=${() => enter(app, plan)}>
       Accedi
@@ -119,12 +123,31 @@ const deleteDialog = (plan: Plan | null, remove: (plan: Plan) => void) => {
   </dialog>`;
 };
 
-const statusText = ({ store, plansLoaded }: App) => {
-  if (!plansLoaded)
-    return 'Non riesco a leggere i progetti salvati: controlla che l’app sia avviata e ricarica la pagina.';
-  if (store.saveStatus === 'error')
-    return 'Salvataggio non riuscito: controlla che l’app sia avviata. Riprovo tra poco.';
-  return 'I progetti sono salvati su questo computer.';
+const statusText = ({ store, protection }: App) => {
+  if (!protection.available) return NOT_KEPT;
+  if (store.saveStatus === 'error') return SAVE_FAILED;
+  return 'I progetti sono salvati solo in questo browser.';
+};
+
+/** Copie su file: sono l'unica difesa se i dati del browser vengono cancellati. */
+const copies = (app: App, saved: Plan[]) => {
+  const downloadAll = () => downloadPlans(app, `progetti ${new Date().toISOString().slice(0, 10)}`, saved);
+  return html`<div class="chips copies">
+    ${
+      saved.length
+        ? html`<button class="btn" @click=${downloadAll}>Scarica tutti i progetti</button>`
+        : nothing
+    }
+    ${loadButton(app, 'Carica da un file')}
+    ${
+      saved.length
+        ? html`<p class="note">
+            ${app.protection.atRisk ? html`<b id="at-risk">Il browser può cancellare i progetti se manca spazio o non usi l’app da tempo: scarica una copia.</b>` : nothing}
+            Il file non è cifrato e contiene anche le conversazioni con il consulente.
+          </p>`
+        : nothing
+    }
+  </div>`;
 };
 
 export const createDashboardView = () => {
@@ -179,6 +202,7 @@ export const createDashboardView = () => {
             (p) => projectCard(app, p, askDelete),
           )}
         </ul>
+        ${copies(app, saved)}
         ${
           exampleHidden && !exampleSaved
             ? html`<button class="btn restore-example" @click=${restoreExample}>Rimetti l’esempio</button>`
