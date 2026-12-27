@@ -17,6 +17,17 @@ Il sistema SHALL funzionare con soli file statici e MUST NOT dipendere da un ser
 - **WHEN** l'app è pubblicata in una sottocartella del sito
 - **THEN** pagina, caratteri, icone e uso senza rete funzionano
 
+### Requirement: Indirizzo di pubblicazione
+Il sistema SHALL permettere di impostare l'indirizzo di pubblicazione con una variabile d'ambiente letta dalla build, e SHALL funzionare a qualunque indirizzo se la variabile manca.
+
+#### Scenario: Indirizzo impostato
+- **WHEN** la build riceve un indirizzo HTTPS, anche con una sottocartella
+- **THEN** la pagina dichiara quell'indirizzo e carica i propri file dalla sottocartella
+
+#### Scenario: Indirizzo non valido
+- **WHEN** la build riceve un indirizzo incompleto o senza HTTPS
+- **THEN** la build si ferma e dice che cosa correggere
+
 ### Requirement: Limiti di rete della pagina
 La pagina SHALL dichiarare da sé le destinazioni ammesse, senza dipendere dagli header di chi la ospita, e MUST NOT caricare script, caratteri o immagini da altri siti.
 

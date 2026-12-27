@@ -21,6 +21,8 @@ export default defineConfig({
   use: {
     viewport: { width: 1300, height: 900 },
     trace: 'retain-on-failure',
+    // Solo offline.spec.ts prova la copia dei file per l'uso senza rete.
+    serviceWorkers: 'block',
     // In CI si usa il browser installato da Playwright.
     ...(process.env.CI ? {} : localChrome()),
   },

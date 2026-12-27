@@ -1,4 +1,4 @@
-/* Formati di numeri, date e testi, comuni a browser e server. */
+/* Formati di numeri, date e testi, comuni a calcoli e interfaccia. */
 const integer = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0, useGrouping: 'always' });
 const decimal = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1, useGrouping: 'always' });
 

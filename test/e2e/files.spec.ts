@@ -11,6 +11,7 @@ import {
   storedNames,
   test,
   toDashboard,
+  withClaude,
 } from './app.ts';
 
 test('tutti i progetti scaricati si ritrovano in un browser vuoto', async ({ app, address, browser }) => {
@@ -86,6 +87,7 @@ test('un file estraneo o troppo recente non cambia nulla', async ({ app }) => {
 });
 
 test('la conversazione si può escludere dalla copia, e nel browser resta', async ({ app }) => {
+  await withClaude(app);
   await enter(app, EXAMPLE);
   await app.getByRole('button', { name: 'Consulente IA' }).click();
   await app.getByLabel('Scrivi al consulente').fill('Domanda riservata');

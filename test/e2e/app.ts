@@ -1,48 +1,16 @@
 /* Ogni test ha il suo server e un browser vuoto, e fallisce se la pagina scrive un errore in console. */
-import type { AddressInfo } from 'node:net';
-import { fileURLToPath } from 'node:url';
 import { test as base, expect, type Page } from '@playwright/test';
-import { createApp } from '../../src/server/app.ts';
+import { claudeStream, type Exchange, proposing } from '../support/claude.ts';
+import { serveFiles } from '../support/files.ts';
 
 export { expect };
 
 export const test = base.extend<{ address: string; app: Page }>({
   // biome-ignore lint/correctness/noEmptyPattern: Playwright richiede un oggetto destrutturato
   address: async ({}, use) => {
-    const server = createApp({
-      model: 'finto',
-      webDir: fileURLToPath(new URL('../../dist/', import.meta.url)),
-      allowedHosts: ['127.0.0.1'],
-      advisor: async (_request, send) => {
-        send({ type: 'text', data: 'Ecco due proposte.' });
-        send({
-          type: 'proposals',
-          data: [
-            {
-              action: 'add',
-              section: 'risks',
-              reference: '',
-              reason: 'Capita spesso.',
-              fields: [
-                { field: 'name', value: 'Il fornitore chiude' },
-                { field: 'impact', value: '4' },
-              ],
-            },
-            {
-              action: 'update',
-              section: 'field',
-              reference: 'economics.equity',
-              reason: '',
-              fields: [{ field: 'value', value: '12500' }],
-            },
-          ],
-        });
-      },
-    });
-    await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
-    await use(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
-    server.closeAllConnections();
-    await new Promise((ok) => server.close(ok));
+    const server = await serveFiles();
+    await use(server.address);
+    await server.stop();
   },
   app: async ({ page, address }, use) => {
     const errors: string[] = [];
@@ -91,4 +59,54 @@ export const downloadWith = async (page: Page, button: string) => {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: button }).click();
   return (await download).path();
+};
+
+export const KEY = 'chiave-di-prova';
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+const TWO_PROPOSALS = proposing('Ecco due proposte.', [
+  {
+    action: 'add',
+    section: 'risks',
+    reference: '',
+    reason: 'Capita spesso.',
+    fields: [
+      { field: 'name', value: 'Il fornitore chiude' },
+      { field: 'impact', value: '4' },
+    ],
+  },
+  {
+    action: 'update',
+    section: 'field',
+    reference: 'economics.equity',
+    reason: '',
+    fields: [{ field: 'value', value: '12500' }],
+  },
+]);
+/** API di Claude finta: propone due modifiche a ogni domanda. Ritorna le richieste ricevute. */
+export const fakeClaude = async (page: Page) => {
+  const requests: { path: string; key: string | undefined; body: string }[] = [];
+  await page.context().route('https://api.anthropic.com/**', async (route) => {
+    const request = route.request();
+    const body = request.postData() ?? '';
+    const path = new URL(request.url()).pathname;
+    requests.push({ path, key: request.headers().authorization, body });
+    if (path.startsWith('/v1/models/')) {
+      await route.fulfill({ headers: CORS, json: { type: 'model', id: 'm', display_name: 'M' } });
+      return;
+    }
+    const answered = body.includes('"tool_result"');
+    const exchange: Exchange = answered ? { blocks: [], reason: 'end_turn' } : TWO_PROPOSALS;
+    await route.fulfill({ headers: CORS, contentType: 'text/event-stream', body: claudeStream(exchange) });
+  });
+  return requests;
+};
+/** Apre l'app con Claude già configurato e il consenso già dato. */
+export const withClaude = async (page: Page) => {
+  const requests = await fakeClaude(page);
+  await page.evaluate((key) => {
+    localStorage.setItem('bpa-advisor', JSON.stringify({ kind: 'claude', consents: ['claude'] }));
+    sessionStorage.setItem('bpa-claude-key', key);
+  }, KEY);
+  await page.reload();
+  return requests;
 };

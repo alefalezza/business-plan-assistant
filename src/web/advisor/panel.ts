@@ -8,6 +8,7 @@ import { fieldsOf, SECTIONS } from '../../shared/schema/sections.ts';
 import type { App } from '../app.ts';
 import { actionButtons } from '../components/common.ts';
 import type { Conversation } from './conversation.ts';
+import { settingsView } from './settingsView.ts';
 
 const proposalTitle = (p: Proposal) => {
   if (p.section === 'field') return 'Compila un campo';
@@ -78,15 +79,20 @@ const message = (conversation: Conversation, m: ChatMessage) =>
         ${m.text ? html`<div class="text">${m.text}</div>` : nothing}${sources(m)}${proposals(conversation, m)}
       </div>`;
 
-const inactive = html`<p><b>Il consulente IA non è ancora attivo.</b></p>
-  <p>
-    Serve una chiave API di Anthropic. Scrivila nel file <code>.env</code> alla voce
-    <code>ANTHROPIC_API_KEY</code>, poi esegui <code>docker compose up -d</code>. Tutto il resto dell’app
-    funziona anche senza.
-  </p>`;
+const consentRequest = ({ conversation, advisorSettings }: App) =>
+  html`<div class="card" id="consent" role="group" aria-labelledby="consent-title">
+    <b id="consent-title">Invio questa domanda?</b>
+    <p class="from-user">${conversation.waiting?.text}</p>
+    <p>${advisorSettings.provider?.destination} Te lo chiedo solo la prima volta.</p>
+    <div class="chips">
+      <button class="btn pri" @click=${() => conversation.answerConsent(true)}>Invia</button>
+      <button class="btn" @click=${() => conversation.answerConsent(false)}>Non inviare</button>
+    </div>
+  </div>`;
 
-const content = ({ store, conversation }: App) => {
-  if (!conversation.active) return inactive;
+const content = (app: App) => {
+  const { store, conversation, advisorSettings } = app;
+  if (advisorSettings.isOpen || !conversation.active) return settingsView(advisorSettings);
   const { chat } = store.plan;
   const { incoming } = conversation;
   return html`${
@@ -104,10 +110,13 @@ const content = ({ store, conversation }: App) => {
           <p class="sev">${incoming.phase}</p>
         </div>`
       : nothing
-  }`;
+  }
+  ${conversation.notice ? html`<p class="advisor-notice" role="note">${conversation.notice}</p>` : nothing}
+  ${conversation.waiting ? consentRequest(app) : nothing}`;
 };
 
-const form = (conversation: Conversation) => {
+const form = ({ conversation, advisorSettings }: App) => {
+  const { provider } = advisorSettings;
   const send = (e: Event) => {
     e.preventDefault();
     conversation.send();
@@ -126,11 +135,12 @@ const form = (conversation: Conversation) => {
       ></textarea>
     </label>
     <div class="row">
-      <label class="check" for="web"
+      <label class="check" for="web" title=${provider?.canSearchWeb ? nothing : 'Disponibile solo con Claude'}
         ><input
           type="checkbox"
           id="web"
-          .checked=${live(conversation.searchWeb)}
+          ?disabled=${!provider?.canSearchWeb}
+          .checked=${live(conversation.searchWeb && !!provider?.canSearchWeb)}
           @change=${(e: Event) => conversation.setSearchWeb((e.target as HTMLInputElement).checked)}
         />
         Cerca anche sul web</label
@@ -142,13 +152,14 @@ const form = (conversation: Conversation) => {
       }
     </div>
     <p id="advisor-model">
-      Modello ${conversation.model}. I dati del piano vengono inviati ad Anthropic quando fai una domanda.
+      Modello ${provider?.model}. ${provider?.destination}
     </p>
   </form>`;
 };
 
 export const advisorPanel = (app: App) => {
-  const { conversation } = app;
+  const { conversation, advisorSettings } = app;
+  const chatting = conversation.active && !advisorSettings.isOpen;
   const close = () => {
     conversation.show(false);
     document.getElementById('open-advisor')?.focus();
@@ -156,14 +167,21 @@ export const advisorPanel = (app: App) => {
   return html`<section id="advisor" aria-label="Consulente IA" ?hidden=${!conversation.isOpen}>
     <div class="panel-head">
       <h2>Consulente IA</h2>
-      <button class="btn" id="clear-chat" @click=${conversation.clear}>Svuota</button>
+      ${
+        chatting
+          ? html`<button class="btn" id="clear-chat" @click=${conversation.clear}>Svuota</button>
+              <button class="btn" id="advisor-settings" @click=${() => advisorSettings.show(true)}>
+                Impostazioni
+              </button>`
+          : nothing
+      }
       <button class="btn" id="close-advisor" @click=${close}>Chiudi</button>
     </div>
     <div id="conversation" aria-live="polite">${conversation.isOpen ? content(app) : nothing}</div>
     <div id="advisor-actions" class="chips">
-      ${conversation.active && !conversation.busy ? actionButtons(app) : nothing}
+      ${chatting && !conversation.busy ? actionButtons(app) : nothing}
     </div>
-    ${conversation.active ? form(conversation) : nothing}
+    ${chatting ? form(app) : nothing}
   </section>`;
 };
 

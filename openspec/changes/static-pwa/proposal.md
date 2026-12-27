@@ -12,7 +12,8 @@ Dipende da `local-first-storage` e `browser-advisor`.
 - L'app si installa come PWA e, dopo la prima visita, funziona senza rete.
 - Gli aggiornamenti si applicano quando la persona li accetta, senza perdere modifiche.
 - La protezione della pagina (CSP) passa dagli header del server alla pagina stessa.
-- **BREAKING**: spariscono server Node.js, Docker, database SQLite e la copia automatica dei piani dal server. Prima di aggiornare, chi ha piani deve aprire l'app una volta con la versione precedente e scaricare tutti i progetti.
+- **BREAKING**: spariscono server Node.js, Docker, database SQLite. Non è previsto un passaggio dei dati: l'app non è ancora in uso.
+- L'indirizzo di pubblicazione si imposta con la variabile d'ambiente `PUBLIC_URL`, letta dalla build. Se manca, i file funzionano a qualunque indirizzo.
 
 Fuori da questo change: la pubblicazione effettiva, notifiche, sincronizzazione, apertura dei file `.json` con un doppio clic.
 
@@ -29,6 +30,7 @@ Nessuna.
 
 ## Impact
 
-- Eliminati `src/server/`, `Dockerfile`, `compose.yaml`, `.env.example`, `.dockerignore`, `test/unit/server.test.ts`
+- Eliminati `src/server/`, `Dockerfile`, `compose.yaml`, `.dockerignore`, `test/unit/server.test.ts`
 - `vite.config.ts`, `src/web/index.html`, `src/web/main.ts`, `test/e2e/app.ts`, `package.json`, README
-- Nuova dipendenza di sviluppo: `vite-plugin-pwa`
+- Nuovi `build/`, `src/web/serviceWorker.js`, `src/web/updates.ts`; `.env.example` contiene solo `PUBLIC_URL`
+- Nessuna nuova dipendenza

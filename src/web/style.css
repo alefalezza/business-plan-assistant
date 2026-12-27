@@ -751,6 +751,10 @@ dialog form {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
+#advisor .panel-head .btn {
+  flex-shrink: 0;
+  padding: 8px 10px;
+}
 #advisor h2 {
   font-size: 22px;
   margin-right: auto;
@@ -1183,4 +1187,74 @@ em.ai {
   background: var(--bad);
   border-color: var(--bad);
   color: var(--bg);
+}
+
+/* Impostazioni e avvisi del consulente */
+.advisor-settings,
+.advisor-settings form {
+  display: grid;
+  gap: 14px;
+}
+.advisor-settings fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.advisor-settings legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.advisor-settings fieldset label {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.advisor-settings fieldset label:has(:checked) {
+  border-color: currentColor;
+  background: var(--soft);
+}
+.advisor-settings input[type="radio"] {
+  flex: none;
+  width: 20px;
+  min-height: 20px;
+  margin: 0;
+}
+.advisor-settings form > .btn {
+  justify-self: start;
+}
+.advisor-settings a {
+  color: inherit;
+}
+.advisor-notice {
+  border-left: 3px solid currentColor;
+  padding: 4px 0 4px 12px;
+  margin: 8px 0 14px;
+  font-size: 14px;
+}
+#consent .from-user {
+  margin: 10px 0;
+}
+#consent .chips {
+  margin: 12px 0 0;
+}
+
+/* Nuova versione pronta */
+#update {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  background: var(--soft);
+}
+@media print {
+  #update {
+    display: none;
+  }
 }

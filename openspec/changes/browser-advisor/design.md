@@ -5,7 +5,7 @@
 Vedi proposal.md per la motivazione. Fatti verificati il 27 dicembre 2026:
 
 - `respond.ts` usa solo l'SDK di Anthropic e il contratto `AdvisorEvent`: nulla lo lega a Node.js. `createConversation` accetta già una funzione `ask` sostituibile.
-- L'API di Claude accetta chiamate dal browser: da Chrome 159 una richiesta con una chiave finta ha ricevuto un 401 leggibile. L'SDK richiede `dangerouslyAllowBrowser`, perché una chiave nel browser è esposta a chi controlla la pagina.
+- L'API di Claude accetta chiamate dal browser: da Chrome 159 una richiesta con una chiave finta ha ricevuto un 401 leggibile. L'SDK invia la chiave in `authorization`, che l'API riconosce e il CORS ammette, e richiede `dangerouslyAllowBrowser`, perché una chiave nel browser è esposta a chi controlla la pagina.
 - Istruzioni e piano d'esempio occupano circa 22.000 caratteri, senza conversazione: a occhio 6.000-8.000 token.
 - Ollama usa per impostazione iniziale un contesto di 4.096 token ([FAQ](https://docs.ollama.com/faq)): il piano non ci sta e il testo in eccesso si perde. Accetta richieste solo da origini locali o elencate in `OLLAMA_ORIGINS`. In LM Studio il CORS è spento finché non lo si attiva.
 - Da Chrome 142 un sito pubblico deve ottenere un permesso per collegarsi a questo computer; serve HTTPS. Una pagina servita da `localhost` è esente ([guida](https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access)).
@@ -24,7 +24,7 @@ Vedi proposal.md per la motivazione. Fatti verificati il 27 dicembre 2026:
 
 ## Decisions
 
-**Interfaccia `AdvisorProvider`**: `check()`, `ask(request, signal)` che restituisce eventi `AdvisorEvent`, e una descrizione con destinatario, modello e capacità (`webSearch`). `conversation.ts` riceve il fornitore attivo e non sa quale sia. `errors.ts` diventa parte del fornitore Claude.
+**Interfaccia `AdvisorProvider`**: `ask(request, signal)`, che restituisce eventi `AdvisorEvent`, e una descrizione con destinatario, modello e capacità (`canSearchWeb`). La verifica della configurazione è a parte, perché precede la creazione del fornitore. `conversation.ts` riceve il fornitore attivo e non sa quale sia. `errors.ts` diventa parte del fornitore Claude.
 
 **Claude con l'SDK attuale**, importato in modo dinamico quando serve. Restano istruzioni, strumento, ricerca web e giro dello strumento. Alternativa scartata: `fetch` a mano, che costringerebbe a riscrivere streaming ed errori.
 
@@ -36,9 +36,9 @@ Vedi proposal.md per la motivazione. Fatti verificati il 27 dicembre 2026:
 
 **Modelli remoti attraverso il programma locale.** Ollama può usare modelli nel cloud con l'accesso fatto sul computer, senza chiavi nell'app ([documentazione](https://docs.ollama.com/cloud)). Funziona senza codice in più, ma i dati escono dal computer e l'app non può saperlo con certezza: per questo il testo sul destinatario lo dice sempre.
 
-**Chiave** in `sessionStorage`; con «Ricorda su questo dispositivo» nell'archivio IndexedDB, in uno spazio separato dai piani. Non si cifra con una chiave tenuta accanto: darebbe solo un'impressione di sicurezza. Il testo consiglia una chiave dedicata con un limite di spesa.
+**Chiave** in `sessionStorage`; con «Ricorda la chiave su questo dispositivo» in `localStorage`, separato dall'archivio dei piani. Alternativa scartata: IndexedDB, che protegge allo stesso modo ma richiede letture asincrone e un'altra versione dell'archivio. Non si cifra con una chiave tenuta accanto: darebbe solo un'impressione di sicurezza. Il testo consiglia una chiave dedicata con un limite di spesa.
 
-**Consenso** ricordato per coppia fornitore e indirizzo, cancellabile dalle impostazioni.
+**Consenso** ricordato per coppia fornitore e indirizzo. Si cancella spegnendo il consulente.
 
 ## Risks / Trade-offs
 
@@ -50,4 +50,4 @@ Vedi proposal.md per la motivazione. Fatti verificati il 27 dicembre 2026:
 
 ## Migration Plan
 
-La chiave passa dal file `.env` al pannello, a mano. Il README indica di toglierla dal file. Si torna indietro con la versione precedente, che la rilegge da lì.
+Nessuna: l'app non è ancora in uso. Questo change e `static-pwa` si realizzano insieme, perché senza consulente il server non serve più.

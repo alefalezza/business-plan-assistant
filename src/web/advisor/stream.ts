@@ -1,15 +1,15 @@
-/* Dialogo con il server: invia la domanda e legge gli eventi, uno per riga, man mano che arrivano. */
-import type { AdvisorEvent, AdvisorRequest } from '../../shared/protocol.ts';
+/* Lettura di una risposta che arriva a pezzi. */
 
-/** Divide un flusso di testo in righe JSON, anche se una riga arriva a pezzi. */
-export async function* readEvents(stream: ReadableStream<Uint8Array>): AsyncGenerator<AdvisorEvent> {
-  const reader = stream.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>);
+/** Righe di testo complete, anche se arrivano spezzate. */
+export async function* readLines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const text = stream.pipeThrough(new TextDecoderStream() as ReadableWritablePair<string, Uint8Array>);
   let partial = '';
-  for await (const chunk of iterateStream(reader)) {
-    const rows = (partial + chunk).split('\n');
-    partial = rows.pop() ?? '';
-    for (const row of rows) if (row) yield JSON.parse(row);
+  for await (const chunk of iterateStream(text)) {
+    const lines = (partial + chunk).split(/\r?\n/);
+    partial = lines.pop() ?? '';
+    yield* lines;
   }
+  if (partial) yield partial;
 }
 
 /** Safari non permette ancora `for await` direttamente sul flusso. */
@@ -24,15 +24,4 @@ async function* iterateStream<T>(stream: ReadableStream<T>) {
   } finally {
     reader.releaseLock();
   }
-}
-
-export async function* askAdvisor(request: AdvisorRequest, signal: AbortSignal) {
-  const response = await fetch('/api/advisor', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    signal,
-    body: JSON.stringify(request),
-  });
-  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
-  yield* readEvents(response.body);
 }

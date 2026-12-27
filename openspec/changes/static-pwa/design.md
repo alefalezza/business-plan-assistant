@@ -17,32 +17,28 @@ Vedi proposal.md per la motivazione. Vincoli trovati:
 
 **Non-Goals:**
 
-- Scegliere o configurare lo spazio web: è una decisione aperta e non cambia il codice.
+- Scegliere o configurare lo spazio web.
 
 ## Decisions
 
-**`vite-plugin-pwa` in modalità `prompt`.** La versione 2 dichiara il supporto a Vite 8, genera l'elenco dei file e il manifest, e lascia alla persona la scelta di aggiornare. Un service worker scritto a mano toglierebbe una dipendenza di sviluppo, ma dovremmo mantenere noi elenco dei file, pulizia e aggiornamento. Solo copia preventiva dei file della build: nessuna regola per altre richieste, così le risposte del consulente non finiscono in cache.
+**Service worker scritto a mano**, circa 40 righe, con elenco dei file e versione aggiunti dalla build (`build/offline.ts`). Conserva solo i file della build e non ha regole per altre richieste, così le risposte del consulente non finiscono in cache. La nuova versione aspetta il consenso della persona. Alternativa scartata dopo averla provata: `vite-plugin-pwa` 2.0.0, che aggiungeva circa 6.400 righe al file delle dipendenze e quattro segnalazioni di sicurezza, moderate e solo di sviluppo, per funzioni che non usiamo.
 
-**Percorsi relativi** (`base: './'`) e manifest con `start_url` e `scope` relativi. La navigazione usa già l'ancora, quindi non servono regole di riscrittura.
+**`PUBLIC_URL`** contiene l'indirizzo completo di pubblicazione. La build ne ricava la base dei percorsi e il collegamento `canonical`, e si ferma se non è un indirizzo HTTPS (o locale). Senza variabile i percorsi sono relativi (`base: './'`). Manifest e service worker usano sempre percorsi relativi. La navigazione usa già l'ancora, quindi non servono regole di riscrittura.
 
 **CSP in un elemento `meta`**, aggiunta solo nella build perché lo sviluppo con Vite usa connessioni proprie. Stesse regole di oggi più quelle di `browser-advisor`. `frame-ancestors` non funziona in un `meta`: se lo spazio web lo permette, si aggiunge come header; il README dà l'esempio.
 
-**Aggiornamento**: l'avviso resta visibile finché la persona non sceglie. I messaggi attuali spariscono dopo otto secondi, quindi serve una variante permanente. Prima di ricaricare si attende `queue.clear()` e si controlla lo stato. Con più schede aperte il ricaricamento le riguarda tutte: ognuna salva prima le proprie modifiche.
+**Aggiornamento**: l'avviso resta visibile finché la persona non sceglie. I messaggi attuali spariscono dopo otto secondi, quindi serve una variante permanente. Prima di ricaricare si attende `queue.flush()` e si controlla lo stato. Con più schede aperte il ricaricamento le riguarda tutte: ognuna salva prima le proprie modifiche.
 
-**Test**: `test/e2e/app.ts` usa un piccolo server di soli file, che resta nella cartella dei test. Per l'uso senza rete si spegne quel server, prova più severa della simulazione del browser.
+**Test**: `test/e2e/app.ts` usa un piccolo server di soli file, che sta in `test/support`. Per l'uso senza rete si spegne quel server, prova più severa della simulazione del browser.
 
-**Uso sul proprio computer**: `npm run build` e `npm run preview`. Docker non serve più; chi lo vuole può servire `dist` con qualunque immagine di server web.
+**Uso sul proprio computer**: `npm start`, che prepara i file e avvia l'anteprima di Vite. Docker non serve più; chi lo vuole può servire `dist` con qualunque immagine di server web.
 
 ## Risks / Trade-offs
 
-- [Chi aggiorna senza aver scaricato i piani non li vede più] → il database resta nel volume Docker; il README spiega come riaprire la versione precedente, marcata con un tag git.
 - [Chi pubblica l'app può cambiarne il codice e leggere i piani] → vale per ogni app web. Si riduce scegliendo uno spazio web controllato da noi.
-- [Una versione difettosa resta nella copia offline] → l'app controlla gli aggiornamenti a ogni apertura; il README spiega come svuotarla senza perdere i piani.
+- [Una versione difettosa resta nella copia offline] → l'app controlla gli aggiornamenti a ogni apertura e quando torna in primo piano: basta pubblicare una versione corretta.
 - [Una pagina altrui può incorporare l'app, senza l'header `frame-ancestors`] → l'app non parte se si trova dentro un'altra pagina.
 
 ## Migration Plan
 
-1. Marcare con un tag l'ultima versione con il server.
-2. La persona apre quella versione, controlla i progetti e scarica tutto.
-3. Si pubblica la versione statica; la persona carica il file al nuovo indirizzo.
-4. Per tornare indietro: tag precedente e volume Docker, mai cancellato da noi.
+Nessuna: l'app non è ancora in uso e non serve compatibilità con la versione che aveva il server.

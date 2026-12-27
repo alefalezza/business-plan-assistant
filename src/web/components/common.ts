@@ -34,10 +34,13 @@ export const criteria = (list: readonly Criterion[]) =>
     )}
   </ul>`;
 
-export const actionButtons = ({ store, conversation }: App) =>
-  ACTIONS[store.step].map(
-    (action) => html`<button class="btn" @click=${() => conversation.run(action)}>${action.label}</button>`,
-  );
+export const actionButtons = ({ store, conversation, advisorSettings }: App) =>
+  ACTIONS[store.step].map((action) => {
+    const limited = action.web && !advisorSettings.provider?.canSearchWeb;
+    return html`<button class="btn" @click=${() => conversation.run(action)}>
+      ${action.label}${limited ? ' (senza ricerca web: fonti da controllare a mano)' : ''}
+    </button>`;
+  });
 
 /** Titolo del passo, spiegazione e domande pronte per il consulente. */
 export const stepHeader = (app: App, title: string, explanation: unknown) =>

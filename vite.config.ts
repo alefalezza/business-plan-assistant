@@ -1,12 +1,24 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
+import { offline } from './build/offline.ts';
+import { protectedPage, readPublicUrl } from './build/page.ts';
 
-export default defineConfig({
-  root: 'src/web',
-  publicDir: 'public',
-  build: {
-    outDir: '../../dist',
-    emptyOutDir: true,
-    assetsInlineLimit: 0, // la CSP accetta font e script solo dal server
-  },
-  server: { proxy: { '/api': 'http://127.0.0.1:8080' } },
+// Porta fissa: con un'altra il browser aprirebbe un archivio diverso, vuoto.
+const LOCAL = { host: '127.0.0.1', port: 8080, strictPort: true };
+
+export default defineConfig(({ mode }) => {
+  // Da variabile d'ambiente oppure dal file .env
+  const publicUrl = readPublicUrl(loadEnv(mode, import.meta.dirname, 'PUBLIC_URL').PUBLIC_URL);
+  return {
+    root: 'src/web',
+    publicDir: 'public',
+    base: publicUrl?.pathname ?? './',
+    build: {
+      outDir: '../../dist',
+      emptyOutDir: true,
+      assetsInlineLimit: 0, // la CSP accetta font e script solo dalla propria origine
+    },
+    server: LOCAL,
+    preview: LOCAL,
+    plugins: [protectedPage(publicUrl), offline()],
+  };
 });

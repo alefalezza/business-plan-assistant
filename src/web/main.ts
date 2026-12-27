@@ -2,11 +2,11 @@
 import './style.css';
 import { render } from 'lit-html';
 import { EXAMPLE_ID, examplePlan } from '../shared/content/example.ts';
-import type { ServerStatus } from '../shared/protocol.ts';
 import type { Plan } from '../shared/schema/plan.ts';
 import { isStep } from '../shared/steps.ts';
 import { createConversation } from './advisor/conversation.ts';
 import { followConversation } from './advisor/panel.ts';
+import { createAdvisorSettings, createMemory } from './advisor/settings.ts';
 import { type App, DASHBOARD } from './app.ts';
 import { createChart } from './components/chart.ts';
 import { createPlanImport } from './planImport.ts';
@@ -16,15 +16,10 @@ import { createSaveQueue } from './saving/saveQueue.ts';
 import { recall, remember } from './state/browserMemory.ts';
 import { createStore } from './state/store.ts';
 import { createToasts } from './state/toasts.ts';
+import { watchForUpdates } from './updates.ts';
 import { page } from './views/page.ts';
 
 const LAST_OPENED = 'bpa-last-plan';
-
-const enableAdvisor = async ({ conversation }: App) => {
-  const response = await fetch('/api/status');
-  const status: ServerStatus = await response.json();
-  if (status.ai) conversation.configure(status.model);
-};
 
 /** Apre l'archivio del browser; se non è disponibile l'app funziona lo stesso, ma non conserva nulla. */
 const openArchive = async () => {
@@ -67,11 +62,17 @@ const start = async () => {
   const initial = saved.find((p) => p.id === last) ?? (last === EXAMPLE_ID ? examplePlan() : undefined);
   const store = createStore({ queue, initial, plans: saved, remember: (id) => remember(LAST_OPENED, id) });
   const toasts = createToasts(redraw);
-  const conversation = createConversation({ store, toasts, redraw });
+  const advisorSettings = createAdvisorSettings({
+    lasting: createMemory(() => localStorage),
+    session: createMemory(() => sessionStorage),
+    onChange: redraw,
+  });
+  const conversation = createConversation({ store, toasts, redraw, settings: advisorSettings });
   app = {
     store,
     toasts,
     conversation,
+    advisorSettings,
     chart: createChart(redraw),
     protection,
     planImport: createPlanImport({ store, toasts, redraw }),
@@ -106,8 +107,9 @@ const start = async () => {
   });
   changePage();
   void protection.check();
-  // Se il consulente non risponde, il resto dell'app funziona lo stesso.
-  await enableAdvisor(app).catch(console.error);
+  watchForUpdates(app, queue).catch((error) => console.warn('Uso senza rete non disponibile:', error));
 };
 
-void start();
+// Dentro un'altra pagina, che potrebbe ingannare chi clicca, l'app non parte.
+if (window.top === window.self) void start();
+else document.body.textContent = 'Apri l’app in una finestra propria.';

@@ -1,6 +1,6 @@
 /* Istruzioni del consulente: ruolo, regole e struttura del piano, ricavata dallo schema. */
-import { PROPOSABLE_FIELDS } from '../../shared/schema/proposableFields.ts';
-import { type Field, fieldsOf, SECTION_KEYS, SECTIONS } from '../../shared/schema/sections.ts';
+import { PROPOSABLE_FIELDS } from '../../../shared/schema/proposableFields.ts';
+import { type Field, fieldsOf, SECTION_KEYS, SECTIONS } from '../../../shared/schema/sections.ts';
 
 const format = (field: Field) => {
   if (field.type === 'number') return ' [numero]';

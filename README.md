@@ -2,38 +2,60 @@
 
 Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, registro delle ipotesi e riepilogo. Tre verifiche aiutano a decidere se proseguire, correggere o fermarsi. Chi parte con poco può aggiungere, dal passo Idea, un percorso su avvio graduale, riserva di cassa, modi per spendere meno e adempimenti.
 
-## Avvio su Windows
+L'app gira tutta nel browser. È fatta di soli file, senza un server proprio, e i piani restano sul computer di chi li scrive.
 
-1. Installa e apri [Docker Desktop](https://www.docker.com/products/docker-desktop/).
-2. Apri PowerShell nella cartella del progetto.
-3. Esegui:
+## Avvio sul proprio computer
 
-   ```powershell
-   Copy-Item .env.example .env
-   docker compose up -d --build
+1. Installa [Node.js 24](https://nodejs.org/).
+2. Apri un terminale nella cartella del progetto ed esegui:
+
+   ```sh
+   npm ci
+   npm start
    ```
 
-4. Apri <http://localhost:8080>.
+3. Apri <http://127.0.0.1:8080>. Usa sempre questo indirizzo: per il browser `localhost` è un altro sito, con un altro archivio.
 
-Per fermare l'app: `docker compose down`. I piani restano nel browser.
+Per fermare l'app premi `Ctrl+C`. I piani restano nel browser. Dopo la prima visita l'app si riapre anche a server spento, e da Chrome o Edge si può installare con l'icona nella barra degli indirizzi.
 
 ## Attivare il consulente IA
 
-Il consulente usa Claude e richiede una chiave API di Anthropic, a consumo e separata dall'abbonamento a claude.ai.
+Il consulente parte spento. Si sceglie dal pannello «Consulente IA». Alla prima domanda l'app dice chi riceve i dati e chiede conferma.
 
-1. Crea la chiave su <https://platform.claude.com/settings/keys>.
-2. Scrivila nel file `.env` alla voce `ANTHROPIC_API_KEY`.
-3. Esegui di nuovo `docker compose up -d`.
+### Claude
 
-La chiave resta sul server locale e non arriva mai al browser. A ogni domanda il piano aperto viene inviato ad Anthropic. Il modello predefinito, `claude-opus-5-6`, prevede la conservazione dei dati per 30 giorni. Per cambiarlo usa `AI_MODEL`. La ricerca web ha un costo aggiuntivo e parte solo se la chiedi.
+Serve una chiave API di Anthropic, a consumo e separata dall'abbonamento a claude.ai.
+
+1. Crea la chiave su <https://platform.claude.com/settings/keys>. Usane una solo per questa app, con un limite di spesa.
+2. Nel pannello scegli «Claude, con la tua chiave», incollala e premi «Verifica e attiva».
+
+- La chiave va solo ad Anthropic. Si perde chiudendo la scheda, a meno che tu non chieda di ricordarla: in quel caso può leggerla chi usa lo stesso profilo del browser.
+- A ogni domanda il piano aperto viene inviato ad Anthropic. Con il modello consigliato, `claude-opus-5-6`, i dati sono conservati per 30 giorni.
+- La ricerca web ha un costo aggiuntivo e parte solo se la chiedi.
+
+### Un programma sul proprio computer
+
+Funziona con i programmi compatibili con l'API di OpenAI, come [Ollama](https://ollama.com/) e [LM Studio](https://lmstudio.ai/). Il programma deve accettare le richieste dell'app e avere un contesto abbastanza grande.
+
+- **Ollama**: avvialo con queste variabili. Se hai pubblicato l'app, metti il suo indirizzo, senza sottocartella; non usare `*`, che aprirebbe Ollama a qualunque sito.
+
+  ```sh
+  OLLAMA_ORIGINS=http://127.0.0.1:8080 OLLAMA_CONTEXT_LENGTH=16384 ollama serve
+  ```
+
+- **LM Studio**: nelle impostazioni del server attiva CORS, e carica il modello con un contesto di 16.384 token.
+
+Scegli un modello che sappia usare gli strumenti (tool), altrimenti risponde ma non propone modifiche. L'app gli invia una versione ridotta del piano e avvisa se risulta che non l'ha letto tutto. La ricerca web non è disponibile. Se il modello scelto è remoto, il programma inoltra i dati fuori dal computer.
+
+Questa parte è stata provata solo con un programma simulato, non ancora con Ollama e LM Studio veri.
 
 ## Dati
 
 La dashboard iniziale elenca i progetti: da lì li apri, li crei e li elimini. Ogni progetto contiene un piano.
 
-I piani stanno solo nel browser con cui li scrivi, su questo computer: non vengono inviati a un server. Fa eccezione il consulente IA, che invia ad Anthropic il piano aperto quando gli fai una domanda.
+I piani stanno solo nel browser con cui li scrivi, su questo computer: non vengono inviati a un server. Fa eccezione il consulente IA, che invia il piano aperto al destinatario scelto quando gli fai una domanda.
 
-- **Un altro browser o un altro computer non li vede.** Per spostarli scarica un file e caricalo dalla dashboard.
+- **Un altro browser, un altro computer o un altro indirizzo dell'app non li vede.** Per spostarli scarica un file e caricalo dalla dashboard.
 - **Il browser può perderli**, per esempio se cancelli i dati dei siti, se manca spazio o se non usi l'app da tempo. Scarica spesso una copia: la dashboard dice quando l'hai fatto l'ultima volta.
 - **Chi usa lo stesso profilo del browser li può leggere.**
 - **I file scaricati non sono cifrati.** Dal riepilogo puoi escludere la conversazione con il consulente, utile se condividi il piano.
@@ -51,11 +73,15 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
 | `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
 | `src/web/` | Interfaccia: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
-| `src/server/` | Server Node.js, collegamento a Claude |
-| `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, server |
+| `src/web/advisor/providers/` | Collegamento a Claude e ai programmi locali |
+| `src/web/serviceWorker.js`, `src/web/updates.ts` | Uso senza rete e nuove versioni |
+| `build/` | Passi della build: protezioni della pagina, indirizzo, elenco dei file per l'uso senza rete |
+| `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, consulente |
 | `test/e2e/` | Prove nel browser |
+| `test/support/` | Server di soli file e risposte finte dei fornitori di IA |
+| `openspec/` | Specifiche, modifiche in corso e decisioni |
 
-`shared` non dipende da `web` né da `server`, e non usa browser o rete.
+`shared` non dipende da `web` e non usa browser o rete.
 
 ### Modifiche frequenti
 
@@ -96,14 +122,26 @@ Serve Node.js 24.
 
 | Comando | Cosa fa |
 |---|---|
-| `npm run build`, poi `npm start` | Prepara l'interfaccia e avvia l'app su <http://localhost:8080> |
-| `npm run dev` | Interfaccia con aggiornamento immediato; richiede `npm start` in un altro terminale |
+| `npm start` | Prepara i file e avvia l'app su <http://127.0.0.1:8080> |
+| `npm run dev` | Come sopra, con aggiornamento immediato e senza uso offline |
+| `npm run build` | Prepara in `dist/` i file da pubblicare |
 | `npm test` | Test unitari |
 | `npm run test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
 | `npm run typecheck` e `npm run lint` | Controllo dei tipi e dello stile |
 
-`npm start` risponde solo da questo computer. Le variabili `BIND_ADDRESS` e `ALLOWED_HOSTS` cambiano dove ascolta e con quali nomi si può raggiungere.
+## Pubblicazione
 
-## Prima di metterla in rete
+`dist/` si può copiare su qualunque spazio web HTTPS, anche in una sottocartella.
 
-Questa versione è per un solo utente e risponde solo da questo computer. Per pubblicarla servono almeno accesso con password, piani separati per utente, HTTPS e un limite di spesa per il consulente.
+L'indirizzo si imposta con la variabile d'ambiente `PUBLIC_URL`, oppure nel file `.env` (vedi `.env.example`):
+
+```sh
+PUBLIC_URL=https://esempio.it/piano/ npm run build
+```
+
+È facoltativa: senza, gli stessi file funzionano a qualunque indirizzo. Con la variabile la pagina dichiara il proprio indirizzo ufficiale e i percorsi partono dalla sua sottocartella. Cambiando indirizzo i piani già scritti non seguono: vanno scaricati dal vecchio e caricati nel nuovo.
+
+- **Chi pubblica l'app può cambiarne il codice**, e quindi leggere piani e chiavi: scegli uno spazio web che controlli tu.
+- La pagina dichiara da sé con chi può collegarsi e non parte dentro un'altra pagina. Se lo spazio web permette header propri, aggiungi anche `Content-Security-Policy: frame-ancestors 'none'`.
+- Se lo spazio web lo permette, servi `sw.js` e `index.html` con `Cache-Control: no-cache`, così le nuove versioni arrivano subito.
+- Chi ha l'app aperta vede un avviso quando è pronta una nuova versione, e decide quando aggiornare.

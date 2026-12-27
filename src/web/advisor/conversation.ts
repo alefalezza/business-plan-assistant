@@ -1,16 +1,15 @@
 /* Conversazione con il consulente: domande, risposta in arrivo e proposte da accettare o scartare. */
 
-import type { AdvisorEvent, AdvisorRequest } from '../../shared/protocol.ts';
 import { type ChatMessage, MAX_MESSAGES, type Plan } from '../../shared/schema/plan.ts';
 import { type Proposal, parseModelProposal } from '../../shared/schema/proposals.ts';
 import { type GeneralSection, SECTIONS } from '../../shared/schema/sections.ts';
-import { stepName } from '../../shared/steps.ts';
 import type { Store } from '../state/store.ts';
 import type { Toasts } from '../state/toasts.ts';
 import { DEEP_DIVES, type PromptAction } from './actions.ts';
 import { applyProposal } from './applyProposal.ts';
+import type { AdvisorEvent, AdvisorProvider, AdvisorRequest } from './protocol.ts';
 import { summarizeResults } from './resultsSummary.ts';
-import { askAdvisor } from './stream.ts';
+import type { AdvisorSettings } from './settings.ts';
 
 /** Messaggi precedenti inviati al modello. */
 const HISTORY_LENGTH = 20;
@@ -26,8 +25,11 @@ interface Dependencies {
   store: Store;
   toasts: Toasts;
   redraw: () => void;
-  /** Come si parla con il server: sostituibile nei test. */
-  ask?: typeof askAdvisor;
+  settings: Pick<AdvisorSettings, 'provider' | 'hasConsent' | 'giveConsent'>;
+}
+interface Question {
+  text: string;
+  web: boolean;
 }
 
 const STATUS_LABELS = { accepted: 'accettata', rejected: 'scartata' };
@@ -40,18 +42,21 @@ const forModel = ({ role, text, proposals }: ChatMessage): AdvisorRequest['messa
   text: proposals.length ? `${text}\n[Proposte: ${proposals.map(summarizeProposal).join('; ')}]` : text,
 });
 
-export const createConversation = ({ store, toasts, redraw, ask: contact = askAdvisor }: Dependencies) => {
-  let model: string | null = null;
+export const createConversation = ({ store, toasts, redraw, settings }: Dependencies) => {
   let isOpen = false;
   let draft = '';
   let searchWeb = false;
   let incoming: Reply | null = null;
+  /** Domanda che aspetta il consenso all'invio. */
+  let waiting: Question | null = null;
+  /** Avviso sull'ultima risposta, con il piano a cui si riferisce. */
+  let notice: { plan: Plan; text: string } | null = null;
 
   const buildRequest = (plan: Plan, web: boolean): AdvisorRequest => {
     const { chat, ...rest } = plan;
     return {
       web,
-      step: stepName(store.step),
+      step: store.step,
       plan: rest,
       results: summarizeResults(store.results),
       openIssues: store.openIssues().map((e) => e.title),
@@ -75,15 +80,16 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
       case 'source':
         if (!message.sources.some((f) => f.url === event.data.url)) message.sources.push(event.data);
         break;
+      case 'notice':
+        notice = { plan: reply.plan, text: event.data };
+        break;
       case 'error':
         return event.data;
     }
     return undefined;
   };
 
-  const ask = async (question: string, web = searchWeb) => {
-    const text = question.trim();
-    if (incoming || !text) return;
+  const contact = async (provider: AdvisorProvider, { text, web }: Question) => {
     const { plan } = store;
     const userMessage: ChatMessage = { role: 'user', text, proposals: [], sources: [] };
     const message: ChatMessage = { role: 'assistant', text: '', proposals: [], sources: [] };
@@ -95,12 +101,12 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
     };
     const { signal } = reply.abortController;
     incoming = reply;
-    isOpen = true;
+    notice = null;
     store.update(plan, () => plan.chat.push(userMessage));
 
     let error: string | undefined;
     try {
-      for await (const event of contact(buildRequest(plan, web), signal)) {
+      for await (const event of provider.ask(buildRequest(plan, web), signal)) {
         error = receive(event, reply, message) ?? error;
         redraw();
       }
@@ -123,6 +129,21 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
     if (error) toasts.show(error);
   };
 
+  /** Alla prima domanda per un destinatario si chiede il consenso: fino ad allora non parte nulla. */
+  const ask = async (question: string, web = searchWeb) => {
+    const text = question.trim();
+    if (incoming || !text) return;
+    isOpen = true;
+    const { provider } = settings;
+    if (provider && settings.hasConsent()) {
+      waiting = null;
+      return contact(provider, { text, web });
+    }
+    waiting = provider && { text, web };
+    if (!provider) draft ||= text;
+    redraw();
+  };
+
   /** Inserisce una proposta nel piano aperto e ritorna la funzione per annullare. */
   const insert = (plan: Plan, proposal: Proposal) => {
     const undo = applyProposal(plan, proposal);
@@ -136,10 +157,7 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
 
   return {
     get active() {
-      return model !== null;
-    },
-    get model() {
-      return model;
+      return settings.provider !== null;
     },
     get isOpen() {
       return isOpen;
@@ -158,9 +176,25 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
       return searchWeb;
     },
 
-    configure(name: string) {
-      model = name;
-      redraw();
+    get waiting() {
+      return waiting;
+    },
+    get notice() {
+      return notice?.plan === store.plan ? notice.text : '';
+    },
+
+    /** Risposta alla richiesta di consenso; senza consenso la domanda torna nel campo di testo. */
+    answerConsent(granted: boolean) {
+      const question = waiting;
+      waiting = null;
+      if (!question) return;
+      if (granted) {
+        settings.giveConsent();
+        void ask(question.text, question.web);
+      } else {
+        draft ||= question.text;
+        redraw();
+      }
     },
     show(visible: boolean) {
       isOpen = visible;
@@ -190,6 +224,7 @@ export const createConversation = ({ store, toasts, redraw, ask: contact = askAd
       const { plan } = store;
       const before = plan.chat;
       if (incoming || !before.length) return;
+      notice = null;
       store.update(plan, () => {
         plan.chat = [];
       });

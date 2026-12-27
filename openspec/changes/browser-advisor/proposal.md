@@ -30,8 +30,8 @@ Nessuna: le due capability non si sovrappongono a `plan-storage` e `plan-files`.
 
 ## Impact
 
-- `src/server/advisor/*` passa in `src/web/advisor/`; `src/shared/protocol.ts` resta il contratto degli eventi, senza `ServerStatus`
+- `src/server/advisor/*` passa in `src/web/advisor/providers/`; `src/shared/protocol.ts` diventa `src/web/advisor/protocol.ts`, senza `ServerStatus`
 - `src/web/advisor/{conversation,panel,stream}.ts`, `src/web/main.ts`
-- `src/server/http.ts`: la CSP deve permettere le connessioni ai fornitori
+- La CSP deve permettere le connessioni ai fornitori (vedi `static-pwa`)
 - `@anthropic-ai/sdk` entra nel codice del browser, caricato solo se serve
 - `.env.example`, `compose.yaml`, README

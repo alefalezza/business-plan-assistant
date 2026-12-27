@@ -1,6 +1,7 @@
 /* Ciò di cui hanno bisogno viste e componenti. */
 
 import type { Conversation } from './advisor/conversation.ts';
+import type { AdvisorSettings } from './advisor/settings.ts';
 import type { Chart } from './components/chart.ts';
 import type { PlanImport } from './planImport.ts';
 import type { Protection } from './saving/protection.ts';
@@ -13,9 +14,12 @@ export const DASHBOARD = 'dashboard';
 export interface App {
   store: Store;
   conversation: Conversation;
+  advisorSettings: AdvisorSettings;
   toasts: Toasts;
   chart: Chart;
   protection: Protection;
   planImport: PlanImport;
+  /** Installa la nuova versione, se è pronta. */
+  update?: () => void;
   redraw: () => void;
 }

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test, vi } from 'vitest';
 import { examplePlan } from '../../src/shared/content/example.ts';
-import type { AdvisorEvent } from '../../src/shared/protocol.ts';
 import { newPlan, type Plan } from '../../src/shared/schema/plan.ts';
 import { createConversation } from '../../src/web/advisor/conversation.ts';
+import type { AdvisorEvent, AdvisorProvider } from '../../src/web/advisor/protocol.ts';
 import { createSaveQueue } from '../../src/web/saving/saveQueue.ts';
 import { ConflictError, type PlanTransport } from '../../src/web/saving/transport.ts';
 import { createStore } from '../../src/web/state/store.ts';
@@ -209,22 +209,31 @@ test('un piano caricato sostituisce quello presente o gli si affianca, e si può
   }
 });
 
-const withAdvisor = (events: AdvisorEvent[]) => {
+const withAdvisor = (events: AdvisorEvent[], consented = true) => {
   const base = create();
   let release = () => {};
   const delay = new Promise<void>((ok) => {
     release = ok;
   });
   const toasts = createToasts(() => {});
-  const conversation = createConversation({
-    store: base.store,
-    toasts,
-    redraw: () => {},
-    ask: async function* () {
+  const provider: AdvisorProvider = {
+    recipient: 'finto',
+    model: 'finto',
+    destination: '',
+    canSearchWeb: false,
+    async *ask() {
       await delay;
       yield* events;
     },
-  });
+  };
+  const settings = {
+    provider,
+    hasConsent: () => consented,
+    giveConsent: () => {
+      consented = true;
+    },
+  };
+  const conversation = createConversation({ store: base.store, toasts, redraw: () => {}, settings });
   return { ...base, toasts, conversation, release };
 };
 
@@ -254,4 +263,35 @@ test('una domanda senza risposta torna nel campo di testo', async () => {
   assert.equal(conversation.draft, 'Domanda');
   assert.deepEqual(a.chat, []);
   assert.equal(toasts.current?.text, 'Riprova.');
+});
+
+test('senza consenso la domanda aspetta, e torna nel campo se la persona rinuncia', async () => {
+  const { addPlan, conversation, release } = withAdvisor([{ type: 'text', data: 'Ecco.' }], false);
+  const a = addPlan('A');
+  release();
+  await conversation.ask('Domanda');
+  assert.equal(conversation.waiting?.text, 'Domanda');
+  assert.equal(a.chat.length, 0);
+  conversation.answerConsent(false);
+  assert.equal(conversation.draft, 'Domanda');
+
+  conversation.send();
+  conversation.answerConsent(true);
+  await elapse(0);
+  assert.deepEqual(
+    a.chat.map((m) => m.text),
+    ['Domanda', 'Ecco.'],
+  );
+});
+
+test('una proposta non valida si scarta, il testo resta', async () => {
+  const { addPlan, conversation, release } = withAdvisor([
+    { type: 'text', data: 'Ecco.' },
+    { type: 'proposals', data: [{ action: 'add', section: 'inesistente' }, null] },
+  ]);
+  const a = addPlan('A');
+  release();
+  await conversation.ask('Domanda');
+  assert.equal(a.chat[1]?.text, 'Ecco.');
+  assert.deepEqual(a.chat[1]?.proposals, []);
 });

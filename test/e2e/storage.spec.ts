@@ -11,7 +11,7 @@ test('creare, modificare ed eliminare un piano non invia nulla in rete', async (
   await card(app, 'Riservato').getByRole('button', { name: 'Elimina', exact: true }).click();
   await app.getByRole('dialog').getByRole('button', { name: 'Elimina' }).click();
   await expect.poll(() => storedNames(app)).toEqual([]);
-  // Restano solo letture: file dell'app, stato del consulente.
+  // Restano solo letture: i file dell’app.
   expect(requests.filter((r) => !r.startsWith('GET ') || /Riservato|Segreto/.test(r))).toEqual([]);
 });
 

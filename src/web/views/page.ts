@@ -148,6 +148,15 @@ const toast = ({ toasts }: App) => {
   </div>`;
 };
 
+/** Resta visibile finché la persona non sceglie: aggiornare ricarica la pagina. */
+const updateNotice = ({ update }: App) =>
+  update
+    ? html`<div id="update" role="status">
+        <span>È pronta una nuova versione dell’app.</span>
+        <button class="btn" @click=${update}>Aggiorna ora</button>
+      </div>`
+    : nothing;
+
 const project = (app: App) => {
   const { step } = app.store;
   return html`${header(app)}
@@ -160,4 +169,4 @@ const project = (app: App) => {
 };
 
 export const page = (app: App) =>
-  html`${app.store.onDashboard ? dashboardView(app) : project(app)} ${importDialog(app)} ${toast(app)}`;
+  html`${updateNotice(app)} ${app.store.onDashboard ? dashboardView(app) : project(app)} ${importDialog(app)} ${toast(app)}`;

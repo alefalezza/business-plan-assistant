@@ -1,6 +1,6 @@
 /* Strumento con cui il modello propone modifiche al piano. */
 import type Anthropic from '@anthropic-ai/sdk';
-import { SECTION_KEYS } from '../../shared/schema/sections.ts';
+import { SECTION_KEYS } from '../../../shared/schema/sections.ts';
 
 export const TOOL = {
   name: 'propose_changes',

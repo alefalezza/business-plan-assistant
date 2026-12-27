@@ -4,6 +4,7 @@
   "files": {
     "includes": [
       "src/**",
+      "build/**",
       "test/**",
       "*.ts",
       "*.json",
