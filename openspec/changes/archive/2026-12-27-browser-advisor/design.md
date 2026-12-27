@@ -51,3 +51,7 @@ Vedi proposal.md per la motivazione. Fatti verificati il 27 dicembre 2026:
 ## Migration Plan
 
 Nessuna: l'app non è ancora in uso. Questo change e `static-pwa` si realizzano insieme, perché senza consulente il server non serve più.
+
+## Prove non eseguite
+
+Change archiviato il 27 dicembre 2026 su richiesta della persona, con l'attività 4.6 aperta. Non risultano prove con Ollama e LM Studio veri, con Safari e Firefox, né una conversazione con una chiave di Claude vera: i test usano risposte simulate. Con una chiave finta l'API vera risponde e l'app spiega l'errore.

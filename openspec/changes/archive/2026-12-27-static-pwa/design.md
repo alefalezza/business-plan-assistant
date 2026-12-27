@@ -42,3 +42,7 @@ Vedi proposal.md per la motivazione. Vincoli trovati:
 ## Migration Plan
 
 Nessuna: l'app non è ancora in uso e non serve compatibilità con la versione che aveva il server.
+
+## Prove non eseguite
+
+Change archiviato il 27 dicembre 2026 su richiesta della persona, con l'attività 5.2 aperta. Non risultano prove di installazione da Chrome ed Edge, né su telefoni Android e iOS, e la durata dei dati su iOS non è nota. Nei test Chrome considera l'app installabile.
