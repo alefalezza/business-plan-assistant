@@ -1,8 +1,8 @@
 /* Campi del piano: leggono il valore dal piano aperto e lo riscrivono a ogni modifica. */
-import type { ChangeEvent, ReactNode } from 'react';
+import { type ChangeEvent, type ReactNode, useState } from 'react';
 import { readPath, writePath } from '../../shared/schema/plan.ts';
 import type { Field, Option } from '../../shared/schema/sections.ts';
-import { numberOrNull } from '../../shared/schema/values.ts';
+import { readNumber, writeNumber } from '../../shared/typedNumber.ts';
 import { useApp } from '../useApp.tsx';
 
 /** Dove si legge e si scrive un valore. */
@@ -56,18 +56,54 @@ const control = ({ id, value, write }: Binding) => ({
   onChange: (e: Change) => write(e.target.value),
 });
 
-/** Il valore resta un numero: così React non riscrive il campo mentre si digita "3.50", "1," o "-". */
-export const NumberInput = ({ binding, hiddenLabel }: { binding: Binding; hiddenLabel?: string }) => (
-  <input
-    id={binding.id}
-    value={typeof binding.value === 'number' ? binding.value : ''}
-    type="number"
-    step="any"
-    inputMode="decimal"
-    aria-label={hiddenLabel}
-    onChange={(e) => binding.write(numberOrNull(e.target.value))}
-  />
-);
+/** Testo in corso di scrittura, e il valore del piano a cui corrisponde. */
+interface Draft {
+  text: string;
+  value: number | null;
+  left: boolean;
+}
+
+/*
+ * Campo di testo, non «number»: lì la lingua del browser decide che cosa vuol dire la virgola.
+ * Finché corrisponde al piano resta il testo scritto; se il valore cambia da fuori compare quello nuovo.
+ */
+export const NumberInput = ({ binding, hiddenLabel }: { binding: Binding; hiddenLabel?: string }) => {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const value = typeof binding.value === 'number' ? binding.value : null;
+  const current = draft && draft.value === value ? draft : null;
+  const wrong = !!current?.left && readNumber(current.text) === undefined;
+  const errorId = `${binding.id}-error`;
+  return (
+    <>
+      <input
+        id={binding.id}
+        value={current ? current.text : value === null ? '' : writeNumber(value)}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        aria-label={hiddenLabel}
+        aria-invalid={wrong || undefined}
+        aria-describedby={wrong ? errorId : undefined}
+        onChange={(e) => {
+          const text = e.target.value;
+          const read = readNumber(text);
+          // Un testo che non è un numero non cancella il valore di prima.
+          setDraft({ text, value: read === undefined ? value : read, left: false });
+          if (read !== undefined) binding.write(read);
+        }}
+        onBlur={() => {
+          if (!current) return;
+          setDraft(readNumber(current.text) === undefined ? { ...current, left: true } : null);
+        }}
+      />
+      {wrong && (
+        <small className="field-error" id={errorId}>
+          Non è un numero: resta il valore di prima.
+        </small>
+      )}
+    </>
+  );
+};
 
 const BoundText = (field: BoundField) => (
   <Labelled {...field}>

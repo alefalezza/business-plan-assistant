@@ -82,3 +82,19 @@ test('l’asse del grafico contiene tutti i valori e passa dallo zero', () => {
   assert.ok(lines.some((x) => Math.abs(x) < 1e-6));
   assert.ok(lines.length <= 8);
 });
+
+test('un importo scritto dall’IA come testo si legge con la stessa regola dei campi', () => {
+  for (const [written, value] of [
+    ['1.500', 1500],
+    ['€ 1.234,50', 1234.5],
+    ['12,5%', 12.5],
+    ['3.5', 3.5],
+  ] as const) {
+    const read = proposal({
+      section: 'revenueLines',
+      action: 'add',
+      item: { name: 'Corso', price: written },
+    });
+    assert.equal((read.item as { price?: number }).price, value, written);
+  }
+});

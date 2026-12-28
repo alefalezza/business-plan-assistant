@@ -26,7 +26,7 @@ test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => 
 
   await app.reload();
   await expect(app.locator('#f-economics-vatRegime')).toHaveValue('monthly');
-  await expect(app.locator('#f-economics-revenueLines-0-price')).toHaveValue('3.5');
+  await expect(app.locator('#f-economics-revenueLines-0-price')).toHaveValue('3,5');
   await goTo(app, 'Idea');
   await expect(app.getByLabel(/^Problema/)).toHaveValue('Il pane fresco finisce alle dieci.');
   await expect(app.locator('#f-businessType')).toHaveValue('production');
@@ -52,7 +52,9 @@ test('un numero si scrive un tasto alla volta, anche con virgola, segno e zeri f
   await goTo(app, 'Worst e best case');
   const field = app.locator('#f-scenarios-stopCash');
   for (const [typed, shown, kept] of [
-    ['1,5', '1.5', '1.5'],
+    ['1,5', '1,5', '1,5'],
+    ['1.5', '1.5', '1,5'],
+    ['1.500', '1.500', '1500'],
     ['-3', '-3', '-3'],
     ['10.0', '10.0', '10'],
   ] as const) {
@@ -63,6 +65,22 @@ test('un numero si scrive un tasto alla volta, anche con virgola, segno e zeri f
     await goTo(app, 'Worst e best case');
     await expect(field).toHaveValue(kept);
   }
+});
+
+test('un testo che non è un numero resta visibile, segnalato, e non cancella il valore', async ({ app }) => {
+  await createPlan(app, 'Prova');
+  await goTo(app, 'Worst e best case');
+  const field = app.locator('#f-scenarios-stopCash');
+  await field.fill('12');
+  await field.pressSequentially('a');
+  await field.blur();
+  await expect(field).toHaveValue('12a');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(app.getByText('Non è un numero')).toBeVisible();
+  await goTo(app, 'Decisioni');
+  await goTo(app, 'Worst e best case');
+  await expect(field).toHaveValue('12');
+  await expect(field).not.toHaveAttribute('aria-invalid');
 });
 
 test('eliminando una voce e annullando, ognuna resta aperta o chiusa com’era', async ({ app }) => {

@@ -324,6 +324,13 @@ textarea {
   background: var(--field);
   color: var(--ink);
 }
+input[aria-invalid="true"] {
+  border-color: var(--bad);
+}
+.field-error {
+  display: block;
+  color: var(--bad);
+}
 textarea {
   min-height: 84px;
   resize: vertical;

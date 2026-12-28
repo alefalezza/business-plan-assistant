@@ -1,5 +1,6 @@
 /* Proposte del consulente IA: controllate quando arrivano e quando si rilegge un piano salvato o importato. */
 import { z } from 'zod';
+import { readNumber } from '../typedNumber.ts';
 import { proposableField } from './proposableFields.ts';
 import { type Field, fieldsOf, isSection, type Section } from './sections.ts';
 import { anything, dateOrEmpty, numberOrNull } from './values.ts';
@@ -23,11 +24,10 @@ export interface ItemProposal extends BaseProposal {
 }
 export type Proposal = FieldProposal | ItemProposal;
 
-/** Legge un numero scritto all'italiana o all'inglese, con o senza simboli. */
+/** Un numero, o un testo con o senza simboli, letto con la stessa regola dei campi. */
 const parseNumber = (v: unknown) => {
   if (typeof v === 'number') return numberOrNull(v);
-  const t = String(v).replace(/[€%\s]/g, '');
-  return numberOrNull(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t);
+  return readNumber(String(v).replace(/[€%]/g, '')) ?? null;
 };
 
 const parseValue = (field: Field, v: unknown): ProposedValue | null => {
