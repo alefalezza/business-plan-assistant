@@ -169,3 +169,7 @@ Senza un dominio personalizzato, tutti i siti Pages dello stesso account condivi
 - La pagina dichiara da sé con chi può collegarsi e non parte dentro un'altra pagina. Se lo spazio web permette header propri, aggiungi anche `Content-Security-Policy: frame-ancestors 'none'`.
 - Se lo spazio web lo permette, servi `sw.js` e `index.html` con `Cache-Control: no-cache`, così le nuove versioni arrivano subito.
 - Chi ha l'app aperta vede un avviso quando è pronta una nuova versione, e decide quando aggiornare.
+
+## Licenza
+
+[GPL 3](LICENSE) o versioni successive. Il software è distribuito senza alcuna garanzia. I caratteri Inter e Outfit hanno le proprie licenze, in [src/web/fonts](src/web/fonts).
