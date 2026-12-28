@@ -1,5 +1,5 @@
 /* Pagina iniziale: i progetti salvati, l'esempio e la creazione di un progetto. */
-import { type FormEvent, type ToggleEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, type ToggleEvent, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { EXAMPLE_ID, examplePlan } from '../../shared/content/example.ts';
@@ -185,9 +185,16 @@ const Copies = () => {
   );
 };
 
+/** Si richiude scorrendo, ma resta nella pagina: chi usa un lettore di schermo trova sempre il titolo. */
+const Fold = ({ folded, children }: { folded: boolean; children: ReactNode }) => (
+  <div className={folded ? 'fold folded' : 'fold'}>
+    <div>{children}</div>
+  </div>
+);
+
 export const Dashboard = () => {
   const app = useApp();
-  const { store, toasts, redraw } = app;
+  const { store, toasts, protection, redraw } = app;
   const intro = useIntro();
   const [toDelete, setToDelete] = useState<Plan | null>(null);
   const deleteDialog = useRef<HTMLDialogElement>(null);
@@ -226,15 +233,20 @@ export const Dashboard = () => {
 
   return (
     <>
-      <header className="band">
+      <header className="band home">
         <div className="wrap">
           <div className="top">
             <Logo />
           </div>
-          <h1>I tuoi progetti</h1>
-          <p className="note" id="status" role="status">
-            <StatusText />
-          </p>
+          <Fold folded={intro.isOpen}>
+            <h1>I tuoi progetti</h1>
+          </Fold>
+          {/* Un avviso sui dati a rischio resta in vista anche con il benvenuto aperto. */}
+          <Fold folded={intro.isOpen && protection.available && store.saveStatus !== 'error'}>
+            <p className="note" id="status" role="status">
+              <StatusText />
+            </p>
+          </Fold>
         </div>
       </header>
       <main id="main" className="wrap dashboard">

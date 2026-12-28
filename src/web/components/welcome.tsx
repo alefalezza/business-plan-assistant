@@ -1,59 +1,67 @@
 /* Benvenuto del primo accesso, informazioni su privacy e licenza, e piè di pagina da cui rileggerle. */
-import { useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { APP_NAME } from '../../shared/appName.ts';
 import { recall, remember } from '../state/browserMemory.ts';
-import { Icon } from './icons.tsx';
+import { Icon, type IconName } from './icons.tsx';
 import { Logo } from './logo.tsx';
 
 const KEY = 'bpa-welcome';
 const REPOSITORY = 'https://github.com/alefalezza/business-plan-assistant';
 
-const External = ({ href, children }: { href: string; children: string }) => (
+const External = ({ href, children }: { href: string; children: ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer">
     {children}
   </a>
 );
 
+const Point = ({ icon, title, children }: { icon: IconName; title: string; children: ReactNode }) => (
+  <li>
+    <span className="badge">
+      <Icon name={icon} />
+    </span>
+    <div>
+      <b>{title}</b>
+      {children}
+    </div>
+  </li>
+);
+
 /** Le stesse informazioni nel benvenuto e nell'avviso, scritte una volta sola. */
 const About = () => (
   <ul className="about">
-    <li>
-      <b>Niente cookie, niente tracciamento</b>
+    <Point icon="unseen" title="Niente cookie, niente tracciamento">
       <p>
         Questo sito non ti segue in nessun modo. Non registriamo quello che fai, non usiamo cookie,
         statistiche né altri sistemi di tracciamento, ma siamo ugualmente interessati al tuo feedback!
         <br />
-        <External href={`${REPOSITORY}/issues/new`}>Lascia un commento su GitHub</External> (serve un
-        account).
+        <External href={`${REPOSITORY}/issues/new`}><strong>Lascia un commento</strong> su GitHub</External>, dicci cosa ne
+        pensi o segnala un problema (serve un account).
       </p>
-    </li>
-    <li>
-      <b>I tuoi dati restano tuoi</b>
+    </Point>
+    <Point icon="lock" title="I tuoi dati restano tuoi">
       <p>
-        Restano in questo browser, sul tuo computer: nessun server, nessuno li spia. Ogni progetto si scarica
-        come file, da aprire altrove, condividere o usare come vuoi.
+        Restano in questo browser, sul tuo computer: nessun server, nessuno li spia. <strong>Puoi scaricare i tuoi progetti
+          come file</strong>, da aprire altrove, condividere o usare come vuoi.
       </p>
-      <p>
+      <p className="about-note">
         Unica eccezione: il consulente IA, che però rimane spento finché non lo configuri. Se attivi Claude,
         il tuo piano e le domande contenute nel progetto vanno ad Anthropic, dopo la tua conferma.
       </p>
-    </li>
-    <li>
-      <b>Si installa come un’app</b>
+    </Point>
+    <Point icon="install" title="Si installa come un’app">
       <p>
         Questa pagina è anche una{' '}
         <External href="https://it.wikipedia.org/wiki/Progressive_Web_App">PWA</External>: premi l’icona di
         installazione nella barra degli indirizzi o, sullo smartphone, scegli “Installa” o “Aggiungi a
-        schermata Home” dal menu del browser. Poi la usi come una normale applicazione, anche senza rete.
+        schermata Home” dal menu del browser. Poi la usi come una <strong>normale applicazione, anche senza rete internet.</strong>
       </p>
-    </li>
-    <li>
-      <b>Libero e gratuito</b>
+    </Point>
+    <Point icon="heart" title="Libero e gratuito">
       <p>
         Open source, nato per uso personale, senza nessuna garanzia. Usalo come vuoi, rispettando la{' '}
         <External href={`${REPOSITORY}/blob/master/LICENSE`}>licenza GPL 3</External>.
       </p>
-    </li>
+    </Point>
   </ul>
 );
 
@@ -103,8 +111,11 @@ const Intro = ({ takeFocus, closing, onClose, onClosed }: IntroProps) => {
             <p>Segui i punti da rivedere e raccogli le prove di ciò che hai ipotizzato.</p>
           </li>
         </ol>
+        <span className="badge big">
+          <Icon name="gift" />
+        </span>
         <h3>
-          Zero cookie, zero spie, zero euro.
+          Zero cookie <Icon name="cookie" />, zero spie, zero euro.
           <br />E i tuoi dati restano tuoi.
         </h3>
         <About />
@@ -148,6 +159,7 @@ export const useIntro = () => {
     close(shown === 'asked' ? opener.current : document.getElementById('new'));
 
   return {
+    isOpen,
     button: (
       <button
         type="button"

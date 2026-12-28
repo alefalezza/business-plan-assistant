@@ -11,7 +11,7 @@ Il sistema SHALL mostrare al primo accesso, sopra l'elenco dei progetti, cosa fa
 
 #### Scenario: Primo accesso
 - **WHEN** la persona apre l'app per la prima volta in un browser
-- **THEN** il benvenuto è visibile sopra i progetti e le informazioni sotto il piè di pagina non sono aperte
+- **THEN** il benvenuto è visibile sopra i progetti al posto del titolo della dashboard, e le informazioni sotto il piè di pagina non sono aperte
 
 #### Scenario: Accessi successivi
 - **WHEN** la persona ha chiuso il benvenuto e riapre l'app

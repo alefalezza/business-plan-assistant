@@ -33,9 +33,15 @@ test('il pulsante sotto la testata apre e chiude il benvenuto', async ({ page, a
   await page.goto(address);
   const intro = page.getByRole('region', { name: 'Benvenuto' });
   const toggle = page.getByRole('main').getByRole('button', { name: 'Come funziona' });
+  // Il titolo della dashboard, richiuso, resta nella pagina: si guarda il suo contenitore.
+  const title = page.locator('.fold', { hasText: 'I tuoi progetti' });
+  const height = async () => (await title.boundingBox())?.height;
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(await height()).toBe(0);
   await toggle.click();
   await expect(intro).toBeHidden();
+  await expect.poll(height).toBeGreaterThan(40);
+  await expect(title).toHaveCSS('opacity', '1');
   await toggle.click();
   await expect(intro.getByRole('heading', { level: 2 })).toBeFocused();
   await intro.getByRole('button', { name: 'iniziamo' }).click();
