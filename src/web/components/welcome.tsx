@@ -34,14 +34,17 @@ const About = () => (
         Questo sito non ti segue in nessun modo. Non registriamo quello che fai, non usiamo cookie,
         statistiche né altri sistemi di tracciamento, ma siamo ugualmente interessati al tuo feedback!
         <br />
-        <External href={`${REPOSITORY}/issues/new`}><strong>Lascia un commento</strong> su GitHub</External>, dicci cosa ne
-        pensi o segnala un problema (serve un account).
+        <External href={`${REPOSITORY}/issues/new`}>
+          <strong>Lascia un commento</strong> su GitHub
+        </External>
+        , dicci cosa ne pensi o segnala un problema (serve un account).
       </p>
     </Point>
     <Point icon="lock" title="I tuoi dati restano tuoi">
       <p>
-        Restano in questo browser, sul tuo computer: nessun server, nessuno li spia. <strong>Puoi scaricare i tuoi progetti
-          come file</strong>, da aprire altrove, condividere o usare come vuoi.
+        Restano in questo browser, sul tuo computer: nessun server, nessuno li spia.{' '}
+        <strong>Puoi scaricare i tuoi progetti come file</strong>, da aprire altrove, condividere o usare come
+        vuoi.
       </p>
       <p className="about-note">
         Unica eccezione: il consulente IA, che però rimane spento finché non lo configuri. Se attivi Claude,
@@ -53,7 +56,8 @@ const About = () => (
         Questa pagina è anche una{' '}
         <External href="https://it.wikipedia.org/wiki/Progressive_Web_App">PWA</External>: premi l’icona di
         installazione nella barra degli indirizzi o, sullo smartphone, scegli “Installa” o “Aggiungi a
-        schermata Home” dal menu del browser. Poi la usi come una <strong>normale applicazione, anche senza rete internet.</strong>
+        schermata Home” dal menu del browser. Poi la usi come una{' '}
+        <strong>normale applicazione, anche senza rete internet.</strong>
       </p>
     </Point>
     <Point icon="heart" title="Libero e gratuito">
