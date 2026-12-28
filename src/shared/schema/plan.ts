@@ -11,6 +11,7 @@ import {
   isEconomic,
   itemSchema,
   options,
+  SECTION_KEYS,
   type Section,
 } from './sections.ts';
 import { anything, choice, date, listOf, object, optionalNumber, text } from './values.ts';
@@ -60,13 +61,28 @@ const items = <S extends Section>(section: S, initial: unknown[] = []) =>
   listOf(itemSchema(section), MAX_ITEMS, initial);
 const values = <V extends string>(options: readonly { value: V }[]) => options.map((o) => o.value);
 
+/** Come `Proposal`: le proposte non leggibili vengono scartate. */
+const PROPOSAL_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    section: { type: 'string', enum: ['field', ...SECTION_KEYS] },
+    action: { type: 'string', enum: ['add', 'update'] },
+    reference: { type: 'string' },
+    reason: { type: 'string' },
+    item: { type: 'object', additionalProperties: { type: ['string', 'number'] } },
+    status: { type: 'string', enum: ['accepted', 'rejected'] },
+  },
+  required: ['section', 'action', 'reference', 'reason', 'item'],
+  additionalProperties: false,
+};
+
 const messageSchema = object({
   /** Chi scrive: user è la persona, assistant il consulente. */
   role: choice<'assistant' | 'user'>(['assistant', 'user'], 'assistant'),
   text: text(MAX_MESSAGE_LENGTH),
-  proposals: listOf(z.unknown(), MAX_PROPOSALS).transform((a) =>
-    a.map(parseSavedProposal).filter((p): p is Proposal => p !== null),
-  ),
+  proposals: listOf(z.unknown(), MAX_PROPOSALS)
+    .transform((a) => a.map(parseSavedProposal).filter((p): p is Proposal => p !== null))
+    .meta({ type: 'array', maxItems: MAX_PROPOSALS, items: PROPOSAL_JSON_SCHEMA }),
   sources: listOf(object({ url: text(), title: text() }), MAX_SOURCES),
 });
 
@@ -77,9 +93,9 @@ const economicsSchema = object({
   investments: items('investments'),
   makeOrBuy: items('makeOrBuy'),
   /** Primo mese del piano, AAAA-MM. */
-  startMonth: anything().transform((v) =>
-    /^\d{4}-\d{2}$/.test(String(v ?? '')) ? String(v) : defaultStartMonth(),
-  ),
+  startMonth: anything()
+    .transform((v) => (/^\d{4}-\d{2}$/.test(String(v ?? '')) ? String(v) : defaultStartMonth()))
+    .meta({ type: 'string', pattern: '^\\d{4}-\\d{2}$' }),
   /** Mese in cui si inizia a vendere. */
   salesStartMonth: optionalNumber(3),
   /** Aumento annuo di prezzi e costi (%). */
@@ -99,9 +115,9 @@ const economicsSchema = object({
   taxBalanceMonth: optionalNumber(6),
   /** Acconti delle imposte (%). */
   taxAdvance: optionalNumber(100),
-  vatRegime: anything().transform((v) =>
-    v === undefined ? 'quarterly' : choice(values(VAT_REGIMES), '').parse(v),
-  ),
+  vatRegime: anything()
+    .transform((v) => (v === undefined ? 'quarterly' : choice(values(VAT_REGIMES), '').parse(v)))
+    .meta({ type: 'string', enum: values(VAT_REGIMES) }),
   stockVat: optionalNumber(22),
   /** Capitale proprio e finanziamento (€). */
   equity: optionalNumber(),
@@ -111,9 +127,11 @@ const economicsSchema = object({
   loanMonths: optionalNumber(60),
   interestOnlyMonths: optionalNumber(0),
   /** Peso delle vendite per mese dell'anno; 100 è un mese normale. */
-  seasonality: anything().transform((v): number[] =>
-    Array.from({ length: 12 }, (_, i) => optionalNumber().parse(Array.isArray(v) ? v[i] : null) ?? 100),
-  ),
+  seasonality: anything()
+    .transform((v): number[] =>
+      Array.from({ length: 12 }, (_, i) => optionalNumber().parse(Array.isArray(v) ? v[i] : null) ?? 100),
+    )
+    .meta({ type: 'array', items: { type: 'number' }, minItems: 12, maxItems: 12 }),
 });
 
 const adjustments = (defaults: Record<LeverKey, number>) =>
@@ -130,11 +148,15 @@ const adjustments = (defaults: Record<LeverKey, number>) =>
 
 const gateDecision = { decision: choice(values(GATE_DECISIONS), 'undecided'), reason: text() };
 
-const planSchema = object({
-  id: anything().transform((v) => (/^[\w-]{1,60}$/.test(String(v ?? '')) ? String(v) : newId())),
+export const planSchema = object({
+  id: anything()
+    .transform((v) => (/^[\w-]{1,60}$/.test(String(v ?? '')) ? String(v) : newId()))
+    .meta({ type: 'string', pattern: '^[\\w-]{1,60}$' }),
   /** Ultima modifica, in millisecondi; zero se il piano non è mai stato modificato. */
-  updatedAt: anything().transform((v) => Number(v) || 0),
-  isExample: anything().transform(Boolean),
+  updatedAt: anything()
+    .transform((v) => Number(v) || 0)
+    .meta({ type: 'number' }),
+  isExample: anything().transform(Boolean).meta({ type: 'boolean' }),
   businessType: choice(Object.keys(BUSINESS_TYPES) as BusinessType[], 'other'),
   idea: object({
     name: text(),
@@ -185,15 +207,19 @@ const planSchema = object({
     objections: object({ ...gateDecision, readers: optionalNumber() }),
   }),
   /** Percorsi dei campi compilati dall'IA e non ancora verificati. */
-  aiFields: anything().transform(
-    (v): Record<string, true> =>
-      Object.fromEntries(
-        Object.keys(v && typeof v === 'object' ? v : {})
-          .filter(proposableField)
-          .map((k) => [k, true] as const),
-      ),
-  ),
-  chat: z.preprocess((v) => (Array.isArray(v) ? v.slice(-MAX_MESSAGES) : []), z.array(messageSchema)),
+  aiFields: anything()
+    .transform(
+      (v): Record<string, true> =>
+        Object.fromEntries(
+          Object.keys(v && typeof v === 'object' ? v : {})
+            .filter(proposableField)
+            .map((k) => [k, true] as const),
+        ),
+    )
+    .meta({ type: 'object', additionalProperties: { const: true } }),
+  chat: z
+    .preprocess((v) => (Array.isArray(v) ? v.slice(-MAX_MESSAGES) : []), z.array(messageSchema))
+    .meta({ maxItems: MAX_MESSAGES }),
   economics: economicsSchema,
   scenarios: object({
     worst: adjustments({

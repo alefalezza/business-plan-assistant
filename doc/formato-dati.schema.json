@@ -1,0 +1,1520 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "File dei piani",
+  "description": "File che l’app può caricare, versione 1 del formato. Ciò che manca viene completato. Generato: non modificare a mano.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "const": "business-plan-assistant"
+    },
+    "version": {
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "plans": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[\\w-]{1,60}$"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "isExample": {
+            "type": "boolean"
+          },
+          "businessType": {
+            "type": "string",
+            "enum": [
+              "retail",
+              "services",
+              "online",
+              "production",
+              "subscription",
+              "other"
+            ]
+          },
+          "idea": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "offering": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "product",
+                  "service",
+                  "mix"
+                ]
+              },
+              "problem": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "targetCustomer": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "solution": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "differentiation": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "revenueModel": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "request": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "additionalProperties": false
+          },
+          "goals": {
+            "type": "object",
+            "properties": {
+              "monthlyIncome": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "weeklyHours": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "maxLoss": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "bootstrap": {
+            "type": "object",
+            "properties": {
+              "enabled": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "yes",
+                  "no"
+                ]
+              },
+              "currentWork": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "employee",
+                  "publicEmployee",
+                  "selfEmployed",
+                  "none"
+                ]
+              },
+              "transition": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "keep",
+                  "partTime",
+                  "quit"
+                ]
+              },
+              "fullTimeRevenue": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "livingCosts": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "otherIncome": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "personalSavings": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "cashReserve": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "savings": {
+                "type": "object",
+                "properties": {
+                  "fastCollections": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "supplierCredit": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "flexibleStaff": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "noPremises": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "contractProduction": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "barter": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  },
+                  "wordOfMouth": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "use",
+                      "skip"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "legalForm": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "individual",
+                  "freelance",
+                  "partnership",
+                  "srls",
+                  "srl",
+                  "other"
+                ]
+              },
+              "formalities": {
+                "type": "object",
+                "properties": {
+                  "incentives": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "done",
+                      "notNeeded"
+                    ]
+                  },
+                  "employer": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "done",
+                      "notNeeded"
+                    ]
+                  },
+                  "requirements": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "done",
+                      "notNeeded"
+                    ]
+                  },
+                  "accountant": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "done",
+                      "notNeeded"
+                    ]
+                  },
+                  "registration": {
+                    "type": "string",
+                    "enum": [
+                      "todo",
+                      "done",
+                      "notNeeded"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "market": {
+            "type": "object",
+            "properties": {
+              "potentialCustomers": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "purchasesPerMonth": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "competitorPrice": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "interviews": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "demandTest": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "proceedThreshold": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "stopThreshold": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "testCost": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "testDueDate": {
+                "type": "string",
+                "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+              },
+              "testUnlocks": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "testResult": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "payingCustomers": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "findings": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "additionalProperties": false
+          },
+          "competitors": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "direct",
+                    "indirect",
+                    "diy"
+                  ]
+                },
+                "prices": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "strengths": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "weaknesses": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "advantage": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "assets": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "skills",
+                    "people",
+                    "capital",
+                    "tools",
+                    "relationships",
+                    "brand"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "available",
+                    "needed"
+                  ]
+                },
+                "importance": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3"
+                  ]
+                },
+                "usage": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "opportunities": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "impact": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ]
+                },
+                "probability": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ]
+                },
+                "evidence": {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "hint",
+                    "verified"
+                  ]
+                },
+                "action": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "risks": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "market",
+                    "operational",
+                    "financial",
+                    "regulatory",
+                    "people"
+                  ]
+                },
+                "impact": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ]
+                },
+                "probability": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                  ]
+                },
+                "mitigation": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "warningSign": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "notes": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "decisions": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "made",
+                    "review"
+                  ]
+                },
+                "date": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "reason": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "alternatives": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "reconsiderIf": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "hypotheses": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "hypothesis",
+                    "estimate",
+                    "fact"
+                  ]
+                },
+                "source": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "test": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "proceedIf": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "stopIf": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "dueDate": {
+                  "type": "string",
+                  "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+                },
+                "cost": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "unlocks": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "unlockedAmount": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "importance": {
+                  "type": "string",
+                  "enum": [
+                    "1",
+                    "2",
+                    "3"
+                  ]
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "running",
+                    "confirmed",
+                    "refuted"
+                  ]
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "objections": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "raisedBy": {
+                  "type": "string",
+                  "enum": [
+                    "expert",
+                    "accountant",
+                    "skeptic",
+                    "customer",
+                    "investor",
+                    "other",
+                    "ai"
+                  ]
+                },
+                "basis": {
+                  "type": "string",
+                  "enum": [
+                    "hypothesis",
+                    "estimate",
+                    "fact"
+                  ]
+                },
+                "answer": {
+                  "type": "string",
+                  "maxLength": 4000
+                },
+                "ai": {
+                  "type": "boolean",
+                  "const": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "gates": {
+            "type": "object",
+            "properties": {
+              "demand": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "undecided",
+                      "proceed",
+                      "revise",
+                      "stop"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "finances": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "undecided",
+                      "proceed",
+                      "revise",
+                      "stop"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 4000
+                  }
+                },
+                "additionalProperties": false
+              },
+              "objections": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "undecided",
+                      "proceed",
+                      "revise",
+                      "stop"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "readers": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "aiFields": {
+            "type": "object",
+            "additionalProperties": {
+              "const": true
+            }
+          },
+          "chat": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "assistant",
+                    "user"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 20000
+                },
+                "proposals": {
+                  "type": "array",
+                  "maxItems": 20,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "section": {
+                        "type": "string",
+                        "enum": [
+                          "field",
+                          "assets",
+                          "opportunities",
+                          "risks",
+                          "competitors",
+                          "decisions",
+                          "revenueLines",
+                          "makeOrBuy",
+                          "fixedCosts",
+                          "staff",
+                          "investments",
+                          "hypotheses",
+                          "objections"
+                        ]
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "add",
+                          "update"
+                        ]
+                      },
+                      "reference": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      },
+                      "item": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "string",
+                            "number"
+                          ]
+                        }
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "accepted",
+                          "rejected"
+                        ]
+                      }
+                    },
+                    "additionalProperties": false,
+                    "required": [
+                      "section",
+                      "action",
+                      "item"
+                    ]
+                  }
+                },
+                "sources": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 4000
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 4000
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "economics": {
+            "type": "object",
+            "properties": {
+              "revenueLines": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "product",
+                        "service"
+                      ]
+                    },
+                    "price": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "variableCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "initialUnits": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "growth": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "maxUnits": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "hoursPerUnit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "salesVat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "purchaseVat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ai": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "fixedCosts": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "amount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "startMonth": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "vat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ai": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "staff": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "timeShare": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "grossSalary": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "socialCharges": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "startMonth": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "monthlyHours": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ai": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "investments": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "amount": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "vat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "month": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "usefulYears": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "ai": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "makeOrBuy": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "isCore": {
+                      "type": "string",
+                      "enum": [
+                        "no",
+                        "yes"
+                      ]
+                    },
+                    "startMonth": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "choice": {
+                      "type": "string",
+                      "enum": [
+                        "undecided",
+                        "make",
+                        "buy"
+                      ]
+                    },
+                    "linkedTo": {
+                      "type": "string",
+                      "enum": [
+                        "all",
+                        "products",
+                        "services",
+                        "line1",
+                        "line2",
+                        "line3",
+                        "line4",
+                        "line5"
+                      ]
+                    },
+                    "quantityPerUnit": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "makeInvestment": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "usefulYears": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "makeFixedCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "makeUnitCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "buySetupCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "buyFixedCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "buyUnitCost": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "makeRunningVat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "investmentAndBuyVat": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "notes": {
+                      "type": "string",
+                      "maxLength": 4000
+                    },
+                    "ai": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              },
+              "salesStartMonth": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "priceInflation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "costInflation": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "salesCommission": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "collectionDays": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "paymentDays": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "initialStock": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "taxRegime": {
+                "type": "string",
+                "enum": [
+                  "corporate",
+                  "flat"
+                ]
+              },
+              "ires": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "irap": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "flatTaxRate": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "taxBalanceMonth": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "taxAdvance": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "vatRegime": {
+                "type": "string",
+                "enum": [
+                  "",
+                  "quarterly",
+                  "monthly",
+                  "none"
+                ]
+              },
+              "stockVat": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "equity": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "loan": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "interestRate": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "loanMonths": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "interestOnlyMonths": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "seasonality": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 12
+              }
+            },
+            "additionalProperties": false
+          },
+          "scenarios": {
+            "type": "object",
+            "properties": {
+              "worst": {
+                "type": "object",
+                "properties": {
+                  "price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "volume": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "growth": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "variableCosts": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fixedCosts": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "investments": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "delay": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "collectionDays": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "best": {
+                "type": "object",
+                "properties": {
+                  "price": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "volume": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "growth": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "variableCosts": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "fixedCosts": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "investments": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "delay": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "collectionDays": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "stopCash": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "contingencyPlan": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "idea",
+          "economics"
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "plans"
+  ],
+  "additionalProperties": false
+}

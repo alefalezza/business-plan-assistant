@@ -1,7 +1,7 @@
 /* File JSON dei piani: formato, versione e lettura. */
 import { newPlan, type Plan, parsePlan } from './plan.ts';
 
-const FORMAT = 'business-plan-assistant';
+export const FORMAT = 'business-plan-assistant';
 
 /**
  * Versione del formato, nei file e nell'archivio del browser. Quando si rinomina o si sposta un campo va

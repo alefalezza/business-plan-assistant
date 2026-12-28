@@ -77,11 +77,11 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/web/` | Interfaccia in React: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/web/main.tsx`, `src/web/useApp.tsx` | Avvio, e collegamento tra lo stato e i componenti |
 | `src/web/routes.tsx`, `src/web/views/page.tsx` | Indirizzi: `#/` è la dashboard, `#/piani/<id>/<passo>` un passo di un progetto |
-| `src/shared/appName.ts` | Nome mostrato dall'app, ricavato da `name` in `package.json`: `business-planner` diventa «Business Planner». Titolo del README e scritta in `docs/logo/` si cambiano a mano |
+| `src/shared/appName.ts` | Nome mostrato dall'app, ricavato da `name` in `package.json`: `business-planner` diventa «Business Planner». Titolo del README e scritta in `doc/logo/` si cambiano a mano |
 | `src/web/style.css` | Aspetto. I colori sono in cima, derivati dal logo; `test/unit/contrast.test.ts` ne controlla la leggibilità |
 | `src/web/advisor/providers/` | Collegamento a Claude e ai programmi locali |
 | `src/web/serviceWorker.js`, `src/web/updates.ts` | Uso senza rete e nuove versioni |
-| `src/web/components/logo.tsx`, `src/web/public/` | Logo in testata e icone. I loghi con la scritta sono in `docs/logo/` |
+| `src/web/components/logo.tsx`, `src/web/public/` | Logo in testata e icone. I loghi con la scritta sono in `doc/logo/` |
 | `build/` | Passi della build: protezioni della pagina, indirizzo, peso massimo, elenco dei file per l'uso senza rete |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, consulente |
 | `test/e2e/` | Prove nel browser |
@@ -103,6 +103,7 @@ Piani, salvataggi e conversazione vivono fuori dai componenti, che li leggono co
 - **Un passo**: aggiungilo in `src/shared/steps.ts` e in `VIEWS`, dentro `views/project.tsx`.
 - **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
 - **Un consiglio o una fonte**: `content/bootstrap.ts` e `content/sources.ts`. Ogni fonte ha autorevolezza, valore pratico e limiti. Gli incentivi cambiano: ricontrollali e aggiorna la data nel limite della fonte.
+- **Il formato dei dati** è descritto in [doc/formato-dati.md](doc/formato-dati.md), con il suo JSON Schema: dopo una modifica allo schema esegui `pnpm schema`.
 - **Un cambio al formato salvato**, come rinominare un campo: aumenta `PLAN_FORMAT_VERSION` in `schema/planFile.ts` e converti lì le versioni precedenti. Senza, i piani già salvati perdono quel valore.
 
 ### Lingua e glossario
