@@ -72,10 +72,12 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/shared/domain/model/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
 | `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
-| `src/web/` | Interfaccia: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
+| `src/web/` | Interfaccia in React: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
+| `src/web/main.tsx`, `src/web/useApp.tsx` | Avvio, e collegamento tra lo stato e i componenti |
+| `src/web/routes.tsx`, `src/web/views/page.tsx` | Indirizzi: `#/` è la dashboard, `#/piani/<id>/<passo>` un passo di un progetto |
 | `src/web/advisor/providers/` | Collegamento a Claude e ai programmi locali |
 | `src/web/serviceWorker.js`, `src/web/updates.ts` | Uso senza rete e nuove versioni |
-| `build/` | Passi della build: protezioni della pagina, indirizzo, elenco dei file per l'uso senza rete |
+| `build/` | Passi della build: protezioni della pagina, indirizzo, peso massimo, elenco dei file per l'uso senza rete |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, consulente |
 | `test/e2e/` | Prove nel browser |
 | `test/support/` | Server di soli file e risposte finte dei fornitori di IA |
@@ -83,9 +85,17 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 
 `shared` non dipende da `web` e non usa browser o rete.
 
+### Stato e React
+
+Piani, salvataggi e conversazione vivono fuori dai componenti, che li leggono con `useApp()`. A ogni cambiamento si aggiorna tutta la pagina.
+
+**I piani e le loro voci si modificano sul posto**, sempre dentro `store.update`. Per React restano quindi gli stessi oggetti: non usare `memo`, `useMemo` o `useEffect` che dipendano da un piano o da una voce, né React Compiler, o una parte della pagina smette di aggiornarsi.
+
 ### Modifiche frequenti
 
 - **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
+- **Un campo fuori dagli elenchi**: aggiungilo in `plan.ts`, poi nella vista del suo passo, per esempio `<NumberField path="goals.maxLoss" label="…" />`.
+- **Un passo**: aggiungilo in `src/shared/steps.ts` e in `VIEWS`, dentro `views/project.tsx`.
 - **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
 - **Un consiglio o una fonte**: `content/bootstrap.ts` e `content/sources.ts`. Ogni fonte ha autorevolezza, valore pratico e limiti. Gli incentivi cambiano: ricontrollali e aggiorna la data nel limite della fonte.
 - **Un cambio al formato salvato**, come rinominare un campo: aumenta `PLAN_FORMAT_VERSION` in `schema/planFile.ts` e converti lì le versioni precedenti. Senza, i piani già salvati perdono quel valore.
@@ -124,7 +134,7 @@ Servono Node.js 24 e pnpm, nella versione indicata in `package.json`.
 |---|---|
 | `pnpm start` | Prepara i file e avvia l'app su <http://127.0.0.1:8080> |
 | `pnpm dev` | Come sopra, con aggiornamento immediato e senza uso offline |
-| `pnpm build` | Prepara in `dist/` i file da pubblicare |
+| `pnpm build` | Prepara in `dist/` i file da pubblicare; si ferma se il codice iniziale supera 175 kB compressi |
 | `pnpm test` | Test unitari |
 | `pnpm test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
 | `pnpm typecheck` e `pnpm lint` | Controllo dei tipi e dello stile |

@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
+import { createServer } from 'vite';
 import { DIST, serveFiles } from '../support/files.ts';
 import { card, createPlan, EXAMPLE, enter, goTo, KEY, saved, toDashboard, withClaude } from './app.ts';
 
@@ -159,6 +160,32 @@ test('se il salvataggio fallisce l’aggiornamento si ferma', async ({ page, ser
   await expect(page.locator('#toast')).toContainText('Prima di aggiornare va salvato tutto');
   await expect(page).not.toHaveTitle(/Nuova/);
   await expect(page.getByLabel(/^Problema/)).toHaveValue('Da non perdere');
+});
+
+test('dopo la build, il server di sviluppo toglie la vecchia copia e tiene i piani', async ({ page }) => {
+  const built = await serveFiles();
+  await open(page, built.address);
+  await createPlan(page, 'Resta qui');
+  await saved(page);
+  await built.stop();
+  const cacheDir = mkdtempSync(join(tmpdir(), 'bpa-vite-'));
+  const port = Number(new URL(built.address).port);
+  const dev = await createServer({ cacheDir, server: { port }, logLevel: 'error' });
+  try {
+    await dev.listen();
+    await page.goto(built.address);
+    await expect(page.locator('script[src="/@vite/client"]')).toBeAttached({ timeout: 15_000 });
+    await expect(card(page, 'Resta qui')).toBeVisible({ timeout: 15_000 });
+    const left = () =>
+      page.evaluate(async () => [
+        ...(await caches.keys()),
+        ...(await navigator.serviceWorker.getRegistrations()).map((r) => r.scope),
+      ]);
+    await expect.poll(left).toEqual([]);
+  } finally {
+    await dev.close();
+    rmSync(cacheDir, { recursive: true });
+  }
 });
 
 test('Chrome considera l’app installabile', async ({ page, server }) => {

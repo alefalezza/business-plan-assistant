@@ -16,7 +16,6 @@ Verificato il 27 dicembre 2026 con un prototipo nel Chrome del computer:
 | CSP attuale (`default-src 'self'`) | Nessuna violazione con la build di React |
 | Configurazione TypeScript del progetto, con `jsx: react-jsx` | Nessun errore |
 | Campo `type="number"` controllato, tasti `1,5` `-3` `10.0` `0.50` `1e3` | Testo digitato conservato, valore finale giusto |
-
 | Lo `store.ts` attuale, non modificato, ascoltato da React: 288 campi in una pagina, conti e regole ricalcolati a ogni tasto | Mediana 12 ms a tasto, 95º percentile 17; con CPU rallentata di 4 volte, 46 e 64 ms |
 | Eliminazione di una voce sopra una chiusa | La voce giusta resta chiusa |
 
@@ -27,7 +26,7 @@ Peso compresso: React e React DOM 67 kB, con React Router 81.
 **Goals:**
 
 - Stesse classi, `id`, etichette e testi: foglio di stile e test nel browser restano il contratto.
-- App funzionante e test verdi alla fine di ogni gruppo di attività.
+- App funzionante e test verdi alla fine della conversione.
 - Codice iniziale entro 175 kB compressi.
 
 **Non-Goals:**
@@ -86,7 +85,7 @@ Alternativa scartata: tenere i piani in `useState` o `useReducer`. Lo stato vivr
 | `#/piani/:planId/:step` | Passo del progetto |
 | altro | Rimanda alla dashboard |
 
-L'indirizzo decide piano aperto e passo. Un componente legge l'indirizzo e chiama `open`, `goTo` o `showDashboard` dello store prima che la pagina si disegni, al posto di `changePage`; mai il contrario. Esce il ricordo dell'ultimo piano aperto, che non serve più. Si usa il componente `<HashRouter>`; `createHashRouter` offre caricamento dati e blocco della navigazione, che non servono.
+L'indirizzo decide piano aperto e passo. Un componente legge l'indirizzo e chiama `open` e `goTo` dello store prima che la pagina si disegni, al posto di `changePage`; mai il contrario. Esce il ricordo dell'ultimo piano aperto, che non serve più. Si usa il componente `<HashRouter>`; `createHashRouter` offre caricamento dati e blocco della navigazione, che non servono.
 
 ### Errori
 
@@ -94,9 +93,9 @@ Un componente di protezione attorno al passo, uno attorno al consulente e uno at
 
 ### Punti da convertire con attenzione
 
-- **Campi**: controllati dal piano. La direttiva `fieldValue`, che oggi evita di cancellare un numero a metà, non serve più in Chrome. Se Safari o Firefox si comportano diversamente, il campo tiene il testo digitato finché ha il fuoco.
+- **Campi**: controllati dal piano. La direttiva `fieldValue`, che oggi evita di cancellare un numero a metà, non serve più in Chrome, purché a React arrivi un numero e non un testo: altrimenti `3.50` diventa `3.5` mentre si scrive. Se Safari o Firefox si comportano diversamente, il campo tiene il testo digitato finché ha il fuoco.
 - **Scorrimento della conversazione**: `followConversation` diventa un `useLayoutEffect`, con la stessa soglia.
-- **Fuoco** dopo aver aggiunto una voce o eliminato un progetto: in un effetto, non subito dopo la modifica, perché React aggiorna la pagina più tardi.
+- **Fuoco** dopo aver aggiunto una voce o eliminato un progetto: la modifica passa da `flushSync`, che aggiorna la pagina subito, e poi si sposta il fuoco.
 - **`StrictMode`** in sviluppo esegue gli effetti due volte: service worker, archivio e ascoltatori globali si avviano una sola volta in `main.tsx`, fuori dai componenti.
 
 ## Risks / Trade-offs
@@ -104,10 +103,24 @@ Un componente di protezione attorno al passo, uno attorno al consulente e uno at
 - [Il codice iniziale quasi raddoppia] → resta il caricamento separato dell'SDK di Claude; un controllo sulla build ferma il superamento di 175 kB.
 - [Qualcuno aggiunge `memo` o `useMemo` su un piano e una parte di pagina non si aggiorna più] → regola scritta accanto a `useApp` e nel README; i test nel browser controllano che conti e punti aperti seguano le modifiche.
 - [Ogni tasto aggiorna tutta la pagina] → misurato: ampio margine anche su un computer lento. Si rimisura alla fine sull'app vera.
-- [Conversione di molte viste insieme] → un componente provvisorio mostra dentro React le viste lit-html non ancora convertite; si elimina alla fine.
+- [Conversione di molte viste insieme] → il componente provvisorio per le viste lit-html, previsto all'inizio, non è servito: le viste sono state convertite in una volta sola e confrontate con la versione precedente, vedi «Esito».
 - [Differenze sottili non viste dai test] → confronto di schermate prima e dopo per ogni passo, su schermo largo e da telefono.
 - [Nessuna nuova funzione evidente per chi usa l'app] → è un investimento sulla manutenzione. Se l'app non dovesse crescere, il beneficio non ripagherebbe il lavoro.
 
 ## Migration Plan
 
 Su un branch nuovo a partire da `feat/local-first`. I dati salvati e i file scaricati non cambiano, quindi per tornare indietro basta il branch precedente.
+
+## Esito
+
+Misurato il 27 dicembre 2026 con il Chrome del computer, sull'app vera e con l'esempio.
+
+| Che cosa | Prima, lit-html | Dopo, React |
+|---|---|---|
+| Da un tasto alla pagina aggiornata, piano economico: mediana e 95º percentile | 19,0 e 27,7 ms | 16,0 e 23,3 ms |
+| Lo stesso con CPU rallentata di 4 volte | 75,4 e 95,7 ms | 56,9 e 60,5 ms |
+| Codice iniziale compresso | 88 kB | 165 kB |
+
+- **Grafica**: dashboard, dieci passi, una voce aperta e il consulente in ogni suo stato, a 1300 e 390 pixel. I testi sono identici carattere per carattere e le 36 schermate pixel per pixel. In alcune ripetizioni, a parità di build, due schermate da telefono del consulente variano in poche decine di pixel di 1 livello su 255: è un'oscillazione del browser. Lo è anche il PDF di stampa.
+- **Avvisi di React** in sviluppo, con `StrictMode`: nessuno.
+- **Non provato**: Safari e Firefox.

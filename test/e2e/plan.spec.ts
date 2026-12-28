@@ -32,6 +32,60 @@ test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => 
   await expect(app.locator('#f-businessType')).toHaveValue('production');
 });
 
+test('conti e punti aperti seguono subito la modifica di un campo', async ({ app }) => {
+  await createPlan(app, 'Prova');
+  await goTo(app, 'Piano economico');
+  await expect(app.locator('#figs')).toBeEmpty();
+  const issues = app.locator('nav [aria-current] i');
+  const before = await issues.textContent();
+  await app.getByLabel('Prezzo senza IVA (€)').fill('10');
+  await app.getByLabel('Unità nel primo mese di vendita').fill('100');
+  await expect(app.locator('#figs')).toContainText('Base, cassa dopo 36 mesi');
+  await expect(issues).not.toHaveText(before ?? '');
+  const figures = await app.locator('#figs').textContent();
+  await app.getByLabel('Prezzo senza IVA (€)').fill('20');
+  await expect(app.locator('#figs')).not.toHaveText(figures ?? '');
+});
+
+test('un numero si scrive un tasto alla volta, anche con virgola, segno e zeri finali', async ({ app }) => {
+  await createPlan(app, 'Prova');
+  await goTo(app, 'Worst e best case');
+  const field = app.locator('#f-scenarios-stopCash');
+  for (const [typed, shown, kept] of [
+    ['1,5', '1.5', '1.5'],
+    ['-3', '-3', '-3'],
+    ['10.0', '10.0', '10'],
+  ] as const) {
+    await field.fill('');
+    await field.pressSequentially(typed);
+    await expect(field).toHaveValue(shown);
+    await goTo(app, 'Decisioni');
+    await goTo(app, 'Worst e best case');
+    await expect(field).toHaveValue(kept);
+  }
+});
+
+test('eliminando una voce e annullando, ognuna resta aperta o chiusa com’era', async ({ app }) => {
+  await createPlan(app, 'Prova');
+  await goTo(app, 'Rischi');
+  for (const [i, name] of ['Uno', 'Due', 'Tre'].entries()) {
+    await app.getByRole('button', { name: 'Aggiungi rischio' }).click();
+    await app.locator(`#f-risks-${i}-name`).fill(name);
+  }
+  const open = () =>
+    app
+      .locator('.entry')
+      .evaluateAll((all) =>
+        all.map((x) => `${x.querySelector('b')?.textContent} ${(x as HTMLDetailsElement).open}`),
+      );
+  await app.locator('.entry summary').filter({ hasText: 'Due' }).click();
+  await expect.poll(open).toEqual(['Uno true', 'Due false', 'Tre true']);
+  await app.locator('.entry').first().getByRole('button', { name: 'Elimina' }).click();
+  await expect.poll(open).toEqual(['Due false', 'Tre true']);
+  await app.locator('#toast').getByRole('button', { name: 'Annulla' }).click();
+  await expect.poll(open).toEqual(['Uno true', 'Due false', 'Tre true']);
+});
+
 test('cambiare piano non mescola i dati e non perde modifiche', async ({ app }) => {
   await createPlan(app, 'Primo');
   await app.getByLabel(/^Problema/).fill('Problema del primo');
@@ -150,6 +204,10 @@ test('tutti i passi si aprono, e il grafico si legge con la tastiera', async ({ 
   await app.locator('#chart svg').focus();
   await app.keyboard.press('ArrowRight');
   await expect(app.locator('.tooltip')).toContainText('Mese 1');
+  await app.locator('#chart svg').blur();
+  await expect(app.locator('.tooltip')).toHaveCount(0);
+  await app.locator('#chart svg').hover();
+  await expect(app.locator('.tooltip')).toContainText(/Mese 1\d/);
 });
 
 test('due schede aperte sullo stesso piano: si sceglie quale copia tenere', async ({ app, context }) => {

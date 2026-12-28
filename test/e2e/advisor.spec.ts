@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { createServer, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Page } from '@playwright/test';
 import { endChunk, localStream, textChunk, usageChunk } from '../support/local.ts';
 import {
@@ -46,6 +48,24 @@ const fakeLocal = async (page: Page) => {
     await route.fulfill({ headers, contentType: 'text/event-stream', body });
   });
   return bodies;
+};
+/** Programma locale finto che scrive la risposta un pezzo alla volta, quando lo decide il test. */
+const slowLocal = async () => {
+  const asked = Promise.withResolvers<ServerResponse>();
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  const server = createServer((request, response) => {
+    response.writeHead(200, { ...cors, 'content-type': 'text/event-stream' });
+    if (request.method === 'OPTIONS') response.end();
+    else asked.resolve(response);
+  });
+  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
+  return {
+    address: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    write: async (text: string) =>
+      void (await asked.promise).write(`data: ${JSON.stringify(textChunk(text))}\n\n`),
+    end: async () => void (await asked.promise).end(localStream([endChunk(), usageChunk(9000)])),
+    stop: () => new Promise((closed) => server.close(closed)),
+  };
 };
 
 test('le proposte entrano nel piano solo dopo un sì, e si possono annullare', async ({ app }) => {
@@ -151,6 +171,39 @@ test('con un programma locale niente ricerca web, e avviso se il testo è stato 
   await question(app, 'Ciao');
   await panel.locator('#consent').getByRole('button', { name: 'Invia', exact: true }).click();
   await expect(panel.getByRole('note')).toContainText('potrebbe non aver letto tutto');
+});
+
+test('la conversazione segue la risposta, ma non se si sta rileggendo più su', async ({ app }) => {
+  const program = await slowLocal();
+  await app.evaluate((localAddress) => {
+    const settings = {
+      kind: 'local',
+      localAddress,
+      localModel: 'lento',
+      consents: [`local ${localAddress}`],
+    };
+    localStorage.setItem('bpa-advisor', JSON.stringify(settings));
+  }, program.address);
+  await app.reload();
+  const panel = await openAdvisor(app);
+  await question(app, 'Ciao');
+  const conversation = panel.locator('#conversation');
+  const toBottom = () =>
+    conversation.evaluate((el) => Math.round(el.scrollHeight - el.scrollTop - el.clientHeight));
+
+  await program.write('Riga.\n'.repeat(100));
+  await expect(conversation).toContainText('Riga.');
+  await expect.poll(toBottom).toBeLessThan(2);
+  await conversation.evaluate((el) => {
+    el.scrollTop = 200;
+  });
+  await program.write(`${'Altra riga.\n'.repeat(50)}Fine.`);
+  await expect(conversation).toContainText('Fine.');
+  expect(await conversation.evaluate((el) => el.scrollTop)).toBe(200);
+  await program.end();
+  await expect(panel.getByRole('button', { name: 'Invia', exact: true })).toBeVisible();
+  expect(await conversation.evaluate((el) => el.scrollTop)).toBe(200);
+  await program.stop();
 });
 
 test('la chiave dura quanto la scheda, salvo richiesta di ricordarla, e si cancella', async ({

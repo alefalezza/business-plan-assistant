@@ -1,5 +1,5 @@
 /*
- * Stato dell'app: i piani, quello aperto e la pagina corrente, dashboard o passo del piano.
+ * Stato dell'app: i piani, quello aperto e il suo passo. Quale sia aperto lo decide l'indirizzo della pagina.
  * Ogni modifica passa da `update`, che salva il piano, ricalcola i risultati e avvisa l'interfaccia.
  */
 import { analyze, type Results } from '../../shared/domain/analysis.ts';
@@ -16,20 +16,17 @@ interface Derived {
 }
 interface Options {
   queue: SaveQueue;
-  /** Piano aperto all'avvio, se c'è. */
+  /** Piano già aperto, se c'è. */
   initial?: Plan | undefined;
   /** Piani già salvati. */
   plans?: readonly Plan[];
-  /** Ricorda il piano aperto per la prossima visita. */
-  remember?: (id: string) => void;
 }
 
-export const createStore = ({ queue, initial, plans: savedPlans = [], remember = () => {} }: Options) => {
+export const createStore = ({ queue, initial, plans: savedPlans = [] }: Options) => {
   const plans = new Map([...savedPlans, ...(initial ? [initial] : [])].map((p) => [p.id, p]));
   const listeners = new Set<() => void>();
   // Senza un piano aperto ce n'è uno vuoto, fuori dall'elenco: si vede solo la dashboard.
   let current = initial ?? newPlan();
-  let onDashboard = true;
   let step: Step = 'idea';
   let derived: Derived | null = null;
 
@@ -48,7 +45,6 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
     plans.set(plan.id, plan);
     current = plan;
     derived = null;
-    remember(plan.id);
     notify();
   };
   const save = (plan: Plan) => {
@@ -62,9 +58,6 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
     },
     get step() {
       return step;
-    },
-    get onDashboard() {
-      return onDashboard;
     },
     /** Falso se non è stato aperto un piano, o se quello aperto è stato eliminato. */
     get hasOpenPlan() {
@@ -100,11 +93,6 @@ export const createStore = ({ queue, initial, plans: savedPlans = [], remember =
     },
     goTo(next: Step) {
       step = next;
-      onDashboard = false;
-      notify();
-    },
-    showDashboard() {
-      onDashboard = true;
       notify();
     },
     open,

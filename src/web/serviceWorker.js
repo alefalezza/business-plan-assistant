@@ -31,7 +31,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || !request.url.startsWith(self.registration.scope)) return;
   const answer = async () => {
     const cache = await caches.open(CACHE);
-    const found = await cache.match(request.mode === 'navigate' ? './' : request, { ignoreSearch: true });
+    // Con «Vary: Origin», che molti server aggiungono, gli script non risulterebbero nella copia.
+    const options = { ignoreSearch: true, ignoreVary: true };
+    const found = await cache.match(request.mode === 'navigate' ? './' : request, options);
     return found ?? fetch(request);
   };
   event.respondWith(answer());

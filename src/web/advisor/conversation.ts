@@ -202,9 +202,11 @@ export const createConversation = ({ store, toasts, redraw, settings }: Dependen
     },
     write(text: string) {
       draft = text;
+      redraw();
     },
     setSearchWeb(value: boolean) {
       searchWeb = value;
+      redraw();
     },
     send() {
       if (incoming || !draft.trim()) return;

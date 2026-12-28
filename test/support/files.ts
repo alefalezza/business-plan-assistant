@@ -31,7 +31,9 @@ export const serveFiles = async ({ folder = DIST, path = '/' } = {}) => {
       res.writeHead(404).end();
       return;
     }
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    // Molti server, compreso quello di Vite, aggiungono Vary: la copia per l'uso senza rete deve reggerlo.
+    const type = TYPES[extname(file)] ?? 'application/octet-stream';
+    res.writeHead(200, { 'content-type': type, vary: 'Origin' });
     createReadStream(file).pipe(res);
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));

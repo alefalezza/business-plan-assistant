@@ -168,7 +168,7 @@ export const createAdvisorSettings = ({ lasting, session, onChange }: Options) =
       isOpen = false;
       onChange();
     },
-    useClaude: (typedKey: string, model: string, rememberKey: boolean) =>
+    activateClaude: (typedKey: string, model: string, rememberKey: boolean) =>
       verify(async () => {
         const key = typedKey.trim() || apiKey();
         if (!key) throw new ProviderError('Inserisci la chiave API.');
@@ -186,7 +186,7 @@ export const createAdvisorSettings = ({ lasting, session, onChange }: Options) =
         foundAt = origin;
         return false;
       }),
-    useLocal(model: string) {
+    activateLocal(model: string) {
       save({ kind: 'local', localAddress: foundAt || saved.localAddress, localModel: model });
       isOpen = false;
       onChange();

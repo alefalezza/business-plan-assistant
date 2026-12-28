@@ -59,6 +59,11 @@ export const downloadPlans = ({ protection }: App, name: string, plans: readonly
   protection.markCopied(plans.map((p) => p.id));
 };
 
+/** Progetti da mettere in un file; l'esempio mai modificato non serve. */
+export const savedPlans = ({ store }: App) => store.plans.filter((p) => p.updatedAt > 0);
+export const downloadAllPlans = (app: App) =>
+  downloadPlans(app, `progetti ${new Date().toISOString().slice(0, 10)}`, savedPlans(app));
+
 /** Scarica un progetto intero e avvisa se il file contiene anche la conversazione. */
 export const downloadProject = (app: App, plan: Plan) => {
   downloadPlans(app, plan.idea.name, [plan]);
