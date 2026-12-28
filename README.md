@@ -157,6 +157,14 @@ PUBLIC_URL=https://esempio.it/piano/ pnpm build
 
 È facoltativa: senza, gli stessi file funzionano a qualunque indirizzo. Con la variabile la pagina dichiara il proprio indirizzo ufficiale e i percorsi partono dalla sua sottocartella. Cambiando indirizzo i piani già scritti non seguono: vanno scaricati dal vecchio e caricati nel nuovo.
 
+### GitHub Pages
+
+[`.github/workflows/checks-and-deploy.yml`](.github/workflows/checks-and-deploy.yml) pubblica l'app a ogni push su `master`, se le verifiche passano. Va attivato una volta: in **Settings → Pages** scegli **GitHub Actions** come sorgente. `PUBLIC_URL` viene impostata da sola.
+
+Senza un dominio personalizzato, tutti i siti Pages dello stesso account condividono l'origine `<account>.github.io`, e quindi possono leggere piani e chiave salvati dall'app.
+
+### Avvertenze
+
 - **Chi pubblica l'app può cambiarne il codice**, e quindi leggere piani e chiavi: scegli uno spazio web che controlli tu.
 - La pagina dichiara da sé con chi può collegarsi e non parte dentro un'altra pagina. Se lo spazio web permette header propri, aggiungi anche `Content-Security-Policy: frame-ancestors 'none'`.
 - Se lo spazio web lo permette, servi `sw.js` e `index.html` con `Cache-Control: no-cache`, così le nuove versioni arrivano subito.

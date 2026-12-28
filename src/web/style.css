@@ -684,6 +684,8 @@ dialog form {
   }
   .figs div {
     flex: 1 1 0;
+    /* Un importo lungo va a capo con la sua colonna invece di finire sulla vicina. */
+    min-width: min-content;
   }
   table {
     font-size: 14px;

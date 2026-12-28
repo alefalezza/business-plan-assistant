@@ -13,6 +13,12 @@ const localChrome = () => {
   return { launchOptions: { executablePath } };
 };
 
+/*
+ * La lingua del browser decide come si legge la virgola nei campi numerici, e l'app è in italiano:
+ * in CI il sistema è in inglese.
+ */
+const ITALIAN = { ...process.env, LANG: 'it_IT.UTF-8', LANGUAGE: 'it' } as Record<string, string>;
+
 export default defineConfig({
   testDir: 'test/e2e',
   fullyParallel: true,
@@ -24,6 +30,6 @@ export default defineConfig({
     // Solo offline.spec.ts prova la copia dei file per l'uso senza rete.
     serviceWorkers: 'block',
     // In CI si usa il browser installato da Playwright.
-    ...(process.env.CI ? {} : localChrome()),
+    ...(process.env.CI ? { launchOptions: { env: ITALIAN } } : localChrome()),
   },
 });
