@@ -8,6 +8,7 @@ import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../sha
 import { NOT_KEPT, SAVE_FAILED } from '../components/common.tsx';
 import { Logo } from '../components/logo.tsx';
 import { LoadButton } from '../components/planFiles.tsx';
+import { useIntro } from '../components/welcome.tsx';
 import { downloadAllPlans, downloadProject, savedPlans } from '../importExport.ts';
 import { stepPath } from '../routes.tsx';
 import { hideExample, isExampleHidden } from '../state/example.ts';
@@ -187,6 +188,7 @@ const Copies = () => {
 export const Dashboard = () => {
   const app = useApp();
   const { store, toasts, redraw } = app;
+  const intro = useIntro();
   const [toDelete, setToDelete] = useState<Plan | null>(null);
   const deleteDialog = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
@@ -236,6 +238,8 @@ export const Dashboard = () => {
         </div>
       </header>
       <main id="main" className="wrap dashboard">
+        <div className="intro-toggle">{intro.button}</div>
+        {intro.panel}
         <ul className="projects">
           <li>
             <NewProject />

@@ -81,16 +81,26 @@ p {
   margin: 0;
   max-width: 68ch;
 }
+/* In colonna, così il piè di pagina sta in fondo anche quando la pagina è corta. */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
 .wrap {
+  width: 100%;
   max-width: 1240px;
-  margin: auto;
+  margin-inline: auto; /* solo ai lati: in colonna, sopra e sotto si spartirebbe lo spazio */
   padding-inline: max(16px, 3vw);
 }
-.band {
+.band,
+#welcome {
   background:
     radial-gradient(70% 130% at 12% 0%, var(--band-glow), transparent 70%),
     linear-gradient(115deg, var(--band) 15%, var(--band-mid) 60%, var(--band-end));
   color: var(--bandink);
+}
+.band {
   padding-block: 16px 26px;
 }
 .top {
@@ -123,18 +133,26 @@ p {
   gap: 4px;
   align-items: center;
 }
-.top .btn {
+.top .btn,
+.site-footer .btn,
+.intro-toggle .btn {
   border-radius: 99px;
 }
-.top .btn:hover {
+.top .btn:hover,
+.site-footer .btn:hover,
+.intro-toggle .btn:hover {
   text-decoration: none;
 }
-.top .quiet {
+.top .quiet,
+.site-footer .quiet,
+.intro-toggle .quiet {
   background: transparent;
   border-color: transparent;
   color: inherit;
 }
-.top .quiet:hover {
+.top .quiet:hover,
+.site-footer .quiet:hover,
+.intro-toggle .quiet:hover {
   border-color: transparent;
   background: light-dark(#1e2d3d14, #ffffff1f);
 }
@@ -234,12 +252,15 @@ nav i.ok {
 aside {
   position: sticky;
   top: 16px;
-  /* Le tinte della testata, con la stessa luce in alto a sinistra. */
+  border-radius: 12px;
+  padding: 18px;
+}
+/* Le tinte della testata, con la stessa luce in alto a sinistra. */
+aside,
+.intro ol li {
   background:
     radial-gradient(90% 40% at 0% 0%, var(--side-glow), transparent 70%),
     linear-gradient(165deg, var(--band), var(--band-mid));
-  border-radius: 12px;
-  padding: 18px;
 }
 aside h3 {
   margin: 0 0 10px;
@@ -1365,4 +1386,177 @@ em.ai {
   #update {
     display: none;
   }
+}
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.site-footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+}
+/* Informazioni aperte sotto il piè di pagina. */
+#welcome {
+  border-top: 1px solid var(--line);
+  padding-block: 40px 32px;
+}
+#welcome h2,
+.intro h2 {
+  font-size: 28px;
+}
+.about li b,
+.intro li b {
+  display: block;
+  margin-bottom: 12px;
+  font:
+    600 19px / 1.3 Outfit,
+    Inter,
+    sans-serif;
+}
+.about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); /* al massimo due per riga */
+  gap: 36px 64px;
+  margin: 36px 0 20px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.about p + p {
+  margin-top: 16px;
+}
+.welcome-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.about a {
+  color: inherit;
+}
+/* Comando di sola icona. */
+.top .round,
+.intro-toggle .round {
+  width: 44px;
+  padding: 0;
+  justify-content: center;
+}
+/* Benvenuto, sopra i progetti. */
+.intro {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: 40px;
+  padding-top: 8px;
+  animation: unroll 0.45s ease;
+}
+/* Un nome diverso, perché l’animazione riparta se si cambia idea a metà. */
+.intro.closing {
+  animation: roll-up 0.45s ease forwards;
+}
+.intro > div {
+  min-height: 0;
+  overflow: clip;
+  overflow-clip-margin: 8px; /* lascia vedere il contorno del fuoco */
+}
+@keyframes unroll {
+  from {
+    grid-template-rows: 0fr;
+    margin-bottom: 0;
+    padding-top: 0;
+    opacity: 0;
+  }
+}
+@keyframes roll-up {
+  to {
+    grid-template-rows: 0fr;
+    margin-bottom: 0;
+    padding-top: 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    animation: none;
+  }
+}
+.intro .intro-lead {
+  margin-top: 16px;
+  font-size: 18px;
+  line-height: 1.7;
+}
+.intro ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 36px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  font-size: 15px;
+  line-height: 1.85;
+}
+.intro ol li {
+  position: relative;
+  padding: 24px;
+  border-radius: 16px;
+  counter-increment: step;
+}
+.intro ol li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 12px;
+  border-radius: 99px;
+  background: var(--acc);
+  color: var(--accink);
+  font-weight: 600;
+}
+/* In colonna i numeri stanno a sinistra del testo. */
+@media (max-width: 860px) {
+  .intro ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .intro ol li {
+    padding: 20px 20px 20px 72px;
+  }
+  .intro ol li::before {
+    position: absolute;
+    left: 20px;
+  }
+}
+.intro h3 {
+  max-width: 560px;
+  margin: 0 auto;
+  padding-top: 48px;
+  font-size: clamp(22px, 2.6vw, 28px);
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+.intro .about {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  max-width: 560px;
+  margin: 32px auto 0;
+}
+.intro-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--line);
+}
+/* Subito sotto la testata, a destra: apre e chiude il benvenuto. */
+.dashboard {
+  padding-top: 8px;
+}
+.intro-toggle {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
 }

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import { isStep } from '../../shared/steps.ts';
 import { ImportDialog } from '../components/planFiles.tsx';
+import { SiteFooter } from '../components/welcome.tsx';
 import { DASHBOARD_PATH, STEP_ROUTE, stepPath } from '../routes.tsx';
 import { findPlan } from '../state/example.ts';
 import { useApp } from '../useApp.tsx';
@@ -76,6 +77,7 @@ export const Page = () => (
       <Route path={STEP_ROUTE} element={<ProjectRoute />} />
       <Route path="*" element={<Navigate to={DASHBOARD_PATH} replace />} />
     </Routes>
+    <SiteFooter />
     <ImportDialog />
     <Toast />
   </HashRouter>

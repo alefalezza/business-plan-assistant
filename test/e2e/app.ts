@@ -12,6 +12,14 @@ export const test = base.extend<{ address: string; app: Page }>({
     await use(server.address);
     await server.stop();
   },
+  // Il benvenuto del primo accesso si prova in welcome.spec.ts: qui è già stato letto.
+  page: async ({ page }, use) => {
+    // Lo script gira anche sulla pagina vuota, dove la memoria del browser è vietata.
+    await page.addInitScript(() => {
+      if (location.protocol.startsWith('http')) localStorage.setItem('bpa-welcome', 'seen');
+    });
+    await use(page);
+  },
   app: async ({ page, address }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
