@@ -5,10 +5,12 @@ import { formatMoment } from '../../shared/formatting.ts';
 import type { Duplicate } from '../planImport.ts';
 import { DASHBOARD_PATH } from '../routes.tsx';
 import { useApp } from '../useApp.tsx';
+import { Button } from './button.tsx';
 
 export const LoadButton = ({ label }: { label: string }) => {
   const { planImport } = useApp();
   const navigate = useNavigate();
+  const input = useRef<HTMLInputElement>(null);
   const load = async (e: ChangeEvent<HTMLInputElement>) => {
     const field = e.target;
     const file = field.files?.[0];
@@ -16,12 +18,13 @@ export const LoadButton = ({ label }: { label: string }) => {
     if (file && (await planImport.load(file))) navigate(DASHBOARD_PATH);
   };
   return (
-    <span>
-      <input type="file" id="imp" className="vh" accept=".json,application/json" onChange={load} />
-      <label htmlFor="imp" className="btn">
+    <>
+      {/* Il campo dei file non si può vestire da pulsante: resta nascosto e lo apre il pulsante. */}
+      <input type="file" id="imp" ref={input} hidden accept=".json,application/json" onChange={load} />
+      <Button icon="upload" onClick={() => input.current?.click()}>
         {label}
-      </label>
-    </span>
+      </Button>
+    </>
   );
 };
 

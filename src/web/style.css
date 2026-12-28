@@ -6,7 +6,6 @@
   --ink: light-dark(#1e2d3d, #eaf1f3);
   --mut: light-dark(#4e6070, #a5b6c2);
   --line: light-dark(#d3dedd, #2c3e4e);
-  --soft: light-dark(#eff6f4, #1a2936);
   /* Testata: sfumatura dalla tinta chiara a quella più intensa, con una luce in alto a sinistra. */
   --band: light-dark(#e6f7f3, #1e2d3d);
   --band-mid: light-dark(#c2ece2, #1f464b);
@@ -133,29 +132,6 @@ p {
   gap: 4px;
   align-items: center;
 }
-.top .btn,
-.site-footer .btn,
-.intro-toggle .btn {
-  border-radius: 99px;
-}
-.top .btn:hover,
-.site-footer .btn:hover,
-.intro-toggle .btn:hover {
-  text-decoration: none;
-}
-.top .quiet,
-.site-footer .quiet,
-.intro-toggle .quiet {
-  background: transparent;
-  border-color: transparent;
-  color: inherit;
-}
-.top .quiet:hover,
-.site-footer .quiet:hover,
-.intro-toggle .quiet:hover {
-  border-color: transparent;
-  background: light-dark(#1e2d3d14, #ffffff1f);
-}
 .icon {
   flex: none;
   width: 20px;
@@ -227,7 +203,7 @@ nav a {
   font-weight: 500;
 }
 nav a:hover {
-  background: var(--soft);
+  background: var(--band);
 }
 nav a[aria-current] {
   background: var(--ink);
@@ -306,9 +282,9 @@ aside b {
     sans-serif;
   min-height: 44px;
   padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--bord);
-  background: var(--bg);
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
   display: inline-flex;
@@ -316,14 +292,27 @@ aside b {
   gap: 8px;
   text-decoration: none;
 }
-.btn:hover {
-  border-color: currentColor;
-  text-decoration: underline;
+/* Al passaggio: una velatura sfumata del salvia del logo, visibile su ogni fondo. */
+.btn:hover:not(:disabled),
+#toast button:hover {
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--logo-a) 12%, transparent),
+    color-mix(in srgb, var(--logo-a) 32%, transparent)
+  );
+}
+.btn.quiet {
+  color: inherit;
 }
 .btn.pri {
   background: var(--acc);
   color: var(--accink);
   border-color: var(--acc);
+}
+/* I pulsanti pieni restano del loro colore, sfumato verso quello del testo: il contrasto può solo crescere. */
+.btn.pri:hover:not(:disabled),
+.top .ai:hover {
+  background: linear-gradient(115deg, var(--acc), color-mix(in srgb, var(--acc), var(--ink) 35%));
 }
 .btn:disabled {
   opacity: 0.6;
@@ -409,9 +398,7 @@ textarea {
   border: 0;
   background: none;
   color: var(--mut);
-  padding: 0;
   font-size: 14px;
-  text-decoration: underline;
 }
 .chips {
   display: flex;
@@ -430,7 +417,7 @@ textarea {
   margin-bottom: 28px;
 }
 .cover div {
-  background: var(--soft);
+  background: var(--band);
   padding: 14px;
   font-size: 14px;
   line-height: 1.4;
@@ -461,7 +448,7 @@ textarea {
   gap: 3px;
   align-items: center;
   justify-content: center;
-  background: var(--soft);
+  background: var(--band);
 }
 .mx .ax {
   background: none;
@@ -637,7 +624,8 @@ td input {
   background: none;
   border: 0;
   color: inherit;
-  text-decoration: underline;
+  padding: 8px 16px;
+  border-radius: 99px;
   font:
     600 15px Inter,
     sans-serif;
@@ -666,9 +654,6 @@ dialog form {
   width: 1px;
   height: 1px;
   opacity: 0;
-}
-.vh:focus-visible + label {
-  outline: 3px solid var(--acc);
 }
 @media (max-width: 1120px) {
   .lay {
@@ -850,7 +835,6 @@ dialog form {
   color: var(--accink);
   border-color: var(--acc);
 }
-.top .ai:hover,
 .top .ai[aria-expanded="true"] {
   background: var(--bandink);
   color: var(--band);
@@ -896,7 +880,7 @@ dialog form {
   margin-bottom: 12px;
 }
 .from-user {
-  background: var(--soft);
+  background: var(--band);
   border-radius: 12px;
   padding: 10px 14px;
   margin: 0 0 16px 32px;
@@ -1040,7 +1024,7 @@ td small {
 .gate {
   margin-top: 40px;
   padding: 20px;
-  background: var(--soft);
+  background: var(--band);
   border-radius: 8px;
 }
 .gate h3 {
@@ -1186,7 +1170,8 @@ em.ai {
   display: flex;
   flex-direction: column;
   padding: 18px;
-  background: var(--soft);
+  /* La tinta più chiara della sfumatura della testata. */
+  background: var(--band);
 }
 .project-top {
   display: flex;
@@ -1236,7 +1221,7 @@ em.ai {
 }
 .new-project:hover {
   border-color: currentColor;
-  background: var(--soft);
+  background: var(--band);
 }
 .new-project span {
   width: 56px;
@@ -1248,6 +1233,10 @@ em.ai {
 }
 .copies {
   margin-top: 28px;
+}
+/* Qui i pulsanti non sono scelte rapide: stessa misura degli altri. */
+.copies .btn {
+  font-size: 15px;
 }
 .chips > .note {
   flex-basis: 100%;
@@ -1293,6 +1282,9 @@ em.ai {
   box-shadow: 0 6px 20px #1e2d3d33;
 }
 .menu button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -1310,12 +1302,15 @@ em.ai {
   color: var(--bad);
 }
 .menu button:hover {
-  background: var(--soft);
+  background: var(--band);
 }
 .btn.danger {
   background: var(--bad);
   border-color: var(--bad);
   color: var(--bg);
+}
+.btn.danger:hover:not(:disabled) {
+  background: linear-gradient(115deg, var(--bad), color-mix(in srgb, var(--bad), var(--ink) 35%));
 }
 
 /* Impostazioni e avvisi del consulente */
@@ -1345,7 +1340,7 @@ em.ai {
 }
 .advisor-settings fieldset label:has(:checked) {
   border-color: currentColor;
-  background: var(--soft);
+  background: var(--band);
 }
 .advisor-settings input[type="radio"] {
   flex: none;
@@ -1380,7 +1375,7 @@ em.ai {
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
-  background: var(--soft);
+  background: var(--band);
 }
 @media print {
   #update {

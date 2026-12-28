@@ -2,6 +2,7 @@
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import { APP_NAME } from '../../shared/appName.ts';
 import { recall, remember } from '../state/browserMemory.ts';
+import { Button } from './button.tsx';
 import { Icon, type IconName } from './icons.tsx';
 import { Logo } from './logo.tsx';
 
@@ -165,17 +166,15 @@ export const useIntro = () => {
   return {
     isOpen,
     button: (
-      <button
-        type="button"
-        className="btn quiet round"
+      <Button
+        icon="info"
+        className="quiet round"
         ref={opener}
         aria-label="Come funziona"
         aria-expanded={isOpen}
         title="Come funziona"
         onClick={() => (isOpen ? close() : setShown('asked'))}
-      >
-        <Icon name="info" />
-      </button>
+      />
     ),
     panel: shown && (
       <Intro takeFocus={shown === 'asked'} closing={!isOpen} onClose={dismiss} onClosed={finish} />
@@ -226,10 +225,9 @@ export const SiteFooter = () => {
       <footer className="site-footer">
         <div className="wrap">
           <Logo symbolOnly />
-          <button type="button" className="btn quiet" ref={opener} onClick={show}>
-            <Icon name="info" />
+          <Button icon="info" className="quiet" ref={opener} onClick={show}>
             Privacy e informazioni
-          </button>
+          </Button>
         </div>
       </footer>
       {open && <Details onClose={close} />}

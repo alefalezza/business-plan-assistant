@@ -29,16 +29,16 @@ const TEXT = 4.5;
 const SHAPE = 3; // bordi, fuoco, linee dei grafici, simboli
 const FIELD = 1.8; // bordo dei campi, più leggero per scelta
 const PAIRS: [minimum: number, colors: string[], backgrounds: string[]][] = [
-  [TEXT, ['ink', 'mut', 'bad'], ['bg', 'soft']],
+  [TEXT, ['ink', 'mut', 'bad'], ['bg', 'band']],
   [TEXT, ['ink'], ['field', 'risk-medium', 'risk-high']],
-  [TEXT, ['ok'], ['soft']],
+  [TEXT, ['ok'], ['band']],
   [TEXT, ['bandink'], ['band', 'band-mid', 'band-end', 'band-glow']],
   [TEXT, ['ink', 'mut', 'bad'], ['band', 'band-mid', 'side-glow']], // riquadro laterale
   [TEXT, ['accink'], ['acc']],
   [TEXT, ['bg'], ['ink', 'bad']],
-  [SHAPE, ['acc'], ['bg', 'soft', 'band', 'band-mid', 'band-end', 'band-glow']],
-  [SHAPE, ['bord'], ['bg', 'soft', 'field']],
-  [FIELD, ['field-line'], ['bg', 'soft', 'field']],
+  [SHAPE, ['acc'], ['bg', 'band', 'band-mid', 'band-end', 'band-glow']],
+  [SHAPE, ['bord'], ['bg', 'band', 'field']],
+  [FIELD, ['field-line'], ['bg', 'band', 'field']],
   [SHAPE, ['warn', 'w', 'b', 'g'], ['bg']],
   [SHAPE, ['logo-b'], ['band']],
 ];

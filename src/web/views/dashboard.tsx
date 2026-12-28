@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router';
 import { EXAMPLE_ID, examplePlan } from '../../shared/content/example.ts';
 import { formatDay } from '../../shared/formatting.ts';
 import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../shared/schema/plan.ts';
+import { Button } from '../components/button.tsx';
 import { NOT_KEPT, SAVE_FAILED } from '../components/common.tsx';
+import { Icon } from '../components/icons.tsx';
 import { Logo } from '../components/logo.tsx';
 import { LoadButton } from '../components/planFiles.tsx';
 import { useIntro } from '../components/welcome.tsx';
@@ -54,9 +56,11 @@ const ProjectMenu = ({ plan, onDelete }: CardProps) => {
       </button>
       <div className="menu" id={id} ref={menu} popover="auto" onToggle={placeMenu}>
         <button type="button" onClick={choose(() => downloadProject(app, plan))}>
+          <Icon name="download" />
           Scarica il progetto
         </button>
         <button type="button" className="danger" onClick={choose(onDelete)}>
+          <Icon name="trash" />
           Elimina
         </button>
       </div>
@@ -86,14 +90,14 @@ const ProjectCard = ({ plan, onDelete }: CardProps) => {
           </>
         )}
       </p>
-      <button
-        type="button"
-        className="btn pri"
+      <Button
+        icon="enter"
+        className="pri"
         aria-label={`Accedi a ${projectName(plan)}`}
         onClick={() => navigate(stepPath(plan.id, 'idea'))}
       >
         Accedi
-      </button>
+      </Button>
     </li>
   );
 };
@@ -165,9 +169,9 @@ const Copies = () => {
   return (
     <div className="chips copies">
       {hasSaved && (
-        <button type="button" className="btn" onClick={() => downloadAllPlans(app)}>
+        <Button icon="download" onClick={() => downloadAllPlans(app)}>
           Scarica tutti i progetti
-        </button>
+        </Button>
       )}
       <LoadButton label="Carica da un file" />
       {hasSaved && (
@@ -262,9 +266,9 @@ export const Dashboard = () => {
         </ul>
         <Copies />
         {isExampleHidden() && !exampleSaved && (
-          <button type="button" className="btn restore-example" onClick={restoreExample}>
+          <Button icon="restore" className="restore-example" onClick={restoreExample}>
             Rimetti l’esempio
-          </button>
+          </Button>
         )}
       </main>
       <dialog id="delete-plan" ref={deleteDialog} aria-labelledby="delete-plan-title">

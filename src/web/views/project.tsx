@@ -7,6 +7,7 @@ import { verdict } from '../../shared/domain/verdict.ts';
 import { euro } from '../../shared/formatting.ts';
 import { STEPS, type Step } from '../../shared/steps.ts';
 import { AdvisorPanel } from '../advisor/panel.tsx';
+import { Button } from '../components/button.tsx';
 import { IssueList, NOT_KEPT, SAVE_FAILED } from '../components/common.tsx';
 import { ErrorBoundary } from '../components/errorBoundary.tsx';
 import { Icon } from '../components/icons.tsx';
@@ -82,26 +83,24 @@ const Header = () => {
               <Icon name="dashboard" />
               <span>Dashboard</span>
             </Link>
-            <button
-              type="button"
-              className="btn quiet"
+            <Button
+              icon="download"
+              className="quiet"
               id="download-project"
               title="Scarica il progetto"
               onClick={() => downloadProject(app, plan)}
             >
-              <Icon name="download" />
               <span>Scarica il progetto</span>
-            </button>
-            <button
-              type="button"
-              className="btn ai"
+            </Button>
+            <Button
+              icon="advisor"
+              className="ai"
               id="open-advisor"
               aria-expanded={conversation.isOpen}
               onClick={toggleAdvisor}
             >
-              <Icon name="advisor" />
               Consulente IA
-            </button>
+            </Button>
           </div>
         </div>
         <div className="head">
