@@ -6,6 +6,7 @@ import { EXAMPLE_ID, examplePlan } from '../../shared/content/example.ts';
 import { formatDay } from '../../shared/formatting.ts';
 import { BUSINESS_TYPES, type BusinessType, newPlan, type Plan } from '../../shared/schema/plan.ts';
 import { NOT_KEPT, SAVE_FAILED } from '../components/common.tsx';
+import { Logo } from '../components/logo.tsx';
 import { LoadButton } from '../components/planFiles.tsx';
 import { downloadAllPlans, downloadProject, savedPlans } from '../importExport.ts';
 import { stepPath } from '../routes.tsx';
@@ -226,7 +227,7 @@ export const Dashboard = () => {
       <header className="band">
         <div className="wrap">
           <div className="top">
-            <b>Assistente business plan</b>
+            <Logo />
           </div>
           <h1>I tuoi progetti</h1>
           <p className="note" id="status" role="status">

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 280" width="400" height="280">
+  <style>
+    .a { fill: #4b9b8e }
+    .b { fill: #1e2d3d }
+    @media (prefers-color-scheme: dark) {
+      .b { fill: #ffffff }
+    }
+  </style>
+  <!-- Icona centrata -->
+  <g transform="translate(100, 10) scale(0.95)">
+    <path d="M 65 100 A 45 45 0 1 1 155 100 L 130 100 A 20 20 0 1 0 90 100 L 90 155 A 12.5 12.5 0 0 1 65 155 Z" class="a"/>
+    <path d="M 155 100 A 45 45 0 1 1 65 100 L 65 45 A 12.5 12.5 0 0 1 90 45 L 90 100 A 20 20 0 1 0 130 100 Z" class="b"/>
+  </g>
+  <!-- Testo Bold -->
+  <text x="200" y="215" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="30" letter-spacing="1.5" class="b" text-anchor="middle">BUSINESS PLANNER</text>
+</svg>

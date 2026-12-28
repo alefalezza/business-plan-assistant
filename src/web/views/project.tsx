@@ -9,6 +9,8 @@ import { STEPS, type Step } from '../../shared/steps.ts';
 import { AdvisorPanel } from '../advisor/panel.tsx';
 import { IssueList, NOT_KEPT, SAVE_FAILED } from '../components/common.tsx';
 import { ErrorBoundary } from '../components/errorBoundary.tsx';
+import { Icon } from '../components/icons.tsx';
+import { Logo } from '../components/logo.tsx';
 import { downloadProject } from '../importExport.ts';
 import { DASHBOARD_PATH, StepLink, stepPath } from '../routes.tsx';
 import { useApp } from '../useApp.tsx';
@@ -74,21 +76,33 @@ const Header = () => {
     <header className="band">
       <div className="wrap">
         <div className="top">
-          <b>Assistente business plan</b>
-          <Link className="btn" to={DASHBOARD_PATH}>
-            Dashboard
-          </Link>
-          <button
-            type="button"
-            className="btn"
-            id="download-project"
-            onClick={() => downloadProject(app, plan)}
-          >
-            Scarica il progetto
-          </button>
-          <button type="button" className="btn ai" id="open-advisor" onClick={toggleAdvisor}>
-            Consulente IA
-          </button>
+          <Logo />
+          <div className="tools">
+            <Link className="btn quiet" to={DASHBOARD_PATH} title="Dashboard">
+              <Icon name="dashboard" />
+              <span>Dashboard</span>
+            </Link>
+            <button
+              type="button"
+              className="btn quiet"
+              id="download-project"
+              title="Scarica il progetto"
+              onClick={() => downloadProject(app, plan)}
+            >
+              <Icon name="download" />
+              <span>Scarica il progetto</span>
+            </button>
+            <button
+              type="button"
+              className="btn ai"
+              id="open-advisor"
+              aria-expanded={conversation.isOpen}
+              onClick={toggleAdvisor}
+            >
+              <Icon name="advisor" />
+              Consulente IA
+            </button>
+          </div>
         </div>
         <div className="head">
           <div>

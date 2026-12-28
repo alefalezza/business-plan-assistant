@@ -1,20 +1,32 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#fff, #0b1726);
-  --ink: light-dark(#10223a, #eaf2f9);
-  --mut: light-dark(#4d5f75, #a3b5c8);
-  --line: light-dark(#d3dde7, #2a3c52);
-  --soft: light-dark(#eef7fd, #13253a);
-  --band: light-dark(#4fb3e8, #17517a);
-  --bandink: light-dark(#10223a, #fff);
-  --acc: #ff7a1a;
-  --field: light-dark(#fff, #0f1e31);
-  --bord: light-dark(#8396aa, #5b7088);
-  --w: light-dark(#d9621a, #e07a35);
-  --b: light-dark(#1a7fc2, #2f93d6);
-  --g: light-dark(#12936a, #1fa57a);
+  accent-color: var(--acc);
+  /* Colori derivati dal logo: salvia #4b9b8e e ardesia #1e2d3d. I contrasti sono controllati da contrast.test.ts. */
+  --bg: light-dark(#ffffff, #121c27);
+  --ink: light-dark(#1e2d3d, #eaf1f3);
+  --mut: light-dark(#4e6070, #a5b6c2);
+  --line: light-dark(#d3dedd, #2c3e4e);
+  --soft: light-dark(#eff6f4, #1a2936);
+  --band: light-dark(#dcebe8, #1e2d3d);
+  --bandink: light-dark(#1e2d3d, #eaf1f3);
+  --logo-a: #4b9b8e;
+  --logo-b: light-dark(#1e2d3d, #ffffff);
+  /* Comandi principali, fuoco e conteggi */
+  --acc: light-dark(#2f7468, #6fc2b4);
+  --accink: light-dark(#ffffff, #1e2d3d);
+  --field: light-dark(#ffffff, #16222e);
+  --field-line: light-dark(#4b9b8e, #3b877a);
+  --bord: light-dark(#768a95, #647c8e);
+  /* Colori caldi: solo per avvisi, rischi e scenario peggiore */
+  --warn: light-dark(#c2571a, #e8935a);
+  --risk-medium: light-dark(#ffe1c9, #4a3020);
+  --risk-high: light-dark(#ffb27a, #8a4416);
   --bad: light-dark(#b3261e, #ff9a8f);
-  --ok: light-dark(#0b6b4c, #5fd3a6);
+  --ok: light-dark(#2f7468, #6fc2b4);
+  /* Scenari: peggiore, base, migliore */
+  --w: light-dark(#c2571a, #e8935a);
+  --b: light-dark(#1e2d3d, #d5e0e7);
+  --g: light-dark(#3b877a, #5db8a8);
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -79,17 +91,53 @@ p {
   align-items: center;
   margin-bottom: 24px;
 }
-.top b {
+.logo {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-right: auto;
   font:
-    600 18px Outfit,
+    700 18px Outfit,
     Inter,
     sans-serif;
-  margin-right: auto;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.logo svg {
+  flex: none;
+  height: 38px;
+}
+/* I comandi vanno a capo tutti insieme. */
+.tools {
+  display: flex;
+  gap: 4px;
+  align-items: center;
 }
 .top .btn {
+  border-radius: 99px;
+}
+.top .btn:hover {
+  text-decoration: none;
+}
+.top .quiet {
   background: transparent;
-  border-color: currentColor;
+  border-color: transparent;
   color: inherit;
+}
+.top .quiet:hover {
+  border-color: transparent;
+  background: light-dark(#1e2d3d14, #ffffff1f);
+}
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .head {
   display: grid;
@@ -163,7 +211,7 @@ nav i {
   font-size: 13px;
   font-weight: 600;
   background: var(--acc);
-  color: #10223a;
+  color: var(--accink);
   border-radius: 99px;
   min-width: 22px;
   text-align: center;
@@ -237,9 +285,9 @@ aside b {
   text-decoration: underline;
 }
 .btn.pri {
-  background: var(--ink);
-  color: var(--bg);
-  border-color: var(--ink);
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
 }
 .btn:disabled {
   opacity: 0.6;
@@ -271,7 +319,7 @@ textarea {
   min-height: 44px;
   padding: 9px 11px;
   margin-top: 4px;
-  border: 1px solid var(--bord);
+  border: 1px solid var(--field-line);
   border-radius: 8px;
   background: var(--field);
   color: var(--ink);
@@ -350,7 +398,7 @@ textarea {
 }
 .cover .no {
   background: var(--bg);
-  box-shadow: inset 0 0 0 2px var(--acc);
+  box-shadow: inset 0 0 0 2px var(--warn);
 }
 .cover span {
   display: block;
@@ -378,10 +426,10 @@ textarea {
   color: var(--mut);
 }
 .mx .m {
-  background: light-dark(#ffe1c9, #4a3020);
+  background: var(--risk-medium);
 }
 .mx .h {
-  background: light-dark(#ffb27a, #8a4416);
+  background: var(--risk-high);
 }
 .mx b {
   background: var(--ink);
@@ -563,7 +611,7 @@ dialog {
   color: var(--ink);
 }
 dialog::backdrop {
-  background: #10223a99;
+  background: #1e2d3d99;
 }
 dialog form {
   display: grid;
@@ -614,6 +662,22 @@ dialog form {
   }
 }
 @media (max-width: 600px) {
+  /* Resta l'icona; il nome del comando continua a essere letto dai lettori di schermo. */
+  .tools {
+    margin-left: -10px; /* allinea la prima icona al logo */
+  }
+  .top .quiet {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .top .quiet span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
   .figs {
     display: flex;
     flex-wrap: wrap;
@@ -735,6 +799,14 @@ dialog form {
   margin: 12px 0 20px;
 }
 .top .ai {
+  margin-left: 4px;
+  padding-inline: 16px 20px;
+  background: var(--acc);
+  color: var(--accink);
+  border-color: var(--acc);
+}
+.top .ai:hover,
+.top .ai[aria-expanded="true"] {
   background: var(--bandink);
   color: var(--band);
   border-color: var(--bandink);
@@ -1161,7 +1233,7 @@ em.ai {
   cursor: pointer;
 }
 .menu-button:hover {
-  background: light-dark(#10223a14, #ffffff1f);
+  background: light-dark(#1e2d3d14, #ffffff1f);
 }
 .menu {
   position: absolute;
@@ -1173,7 +1245,7 @@ em.ai {
   border-radius: 10px;
   background: var(--bg);
   color: var(--ink);
-  box-shadow: 0 6px 20px #10223a33;
+  box-shadow: 0 6px 20px #1e2d3d33;
 }
 .menu button {
   width: 100%;

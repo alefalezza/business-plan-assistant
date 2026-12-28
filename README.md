@@ -1,4 +1,6 @@
-# Assistente business plan
+# Business Plan Assistant
+
+<img src="src/web/public/favicon.svg" alt="" width="96">
 
 Web app in italiano che guida nella costruzione e nella validazione di un business plan: idea, clienti e concorrenti, asset, opportunità, rischi, piano economico a 36 mesi, worst e best case, decisioni, registro delle ipotesi e riepilogo. Tre verifiche aiutano a decidere se proseguire, correggere o fermarsi. Chi parte con poco può aggiungere, dal passo Idea, un percorso su avvio graduale, riserva di cassa, modi per spendere meno e adempimenti.
 
@@ -75,8 +77,11 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/web/` | Interfaccia in React: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/web/main.tsx`, `src/web/useApp.tsx` | Avvio, e collegamento tra lo stato e i componenti |
 | `src/web/routes.tsx`, `src/web/views/page.tsx` | Indirizzi: `#/` è la dashboard, `#/piani/<id>/<passo>` un passo di un progetto |
+| `src/shared/appName.ts` | Nome mostrato dall'app, ricavato da `name` in `package.json`: `business-planner` diventa «Business Planner». Titolo del README e scritta in `docs/logo/` si cambiano a mano |
+| `src/web/style.css` | Aspetto. I colori sono in cima, derivati dal logo; `test/unit/contrast.test.ts` ne controlla la leggibilità |
 | `src/web/advisor/providers/` | Collegamento a Claude e ai programmi locali |
 | `src/web/serviceWorker.js`, `src/web/updates.ts` | Uso senza rete e nuove versioni |
+| `src/web/components/logo.tsx`, `src/web/public/` | Logo in testata e icone. I loghi con la scritta sono in `docs/logo/` |
 | `build/` | Passi della build: protezioni della pagina, indirizzo, peso massimo, elenco dei file per l'uso senza rete |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, consulente |
 | `test/e2e/` | Prove nel browser |
