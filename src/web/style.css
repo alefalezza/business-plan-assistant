@@ -12,6 +12,8 @@
   --band-mid: light-dark(#c2ece2, #1f464b);
   --band-end: light-dark(#93dccd, #24625a);
   --band-glow: light-dark(#ffffff, #2b5566);
+  /* Nel riquadro laterale il testo è piccolo: in scuro la luce è più tenue. */
+  --side-glow: light-dark(#ffffff, #243f50);
   --bandink: light-dark(#1e2d3d, #eaf1f3);
   --logo-a: #4b9b8e;
   --logo-b: light-dark(#1e2d3d, #ffffff);
@@ -19,7 +21,8 @@
   --acc: light-dark(#2f7468, #6fc2b4);
   --accink: light-dark(#ffffff, #1e2d3d);
   --field: light-dark(#ffffff, #16222e);
-  --field-line: light-dark(#4b9b8e, #3b877a);
+  /* Volutamente leggero: sotto 3 a 1. Il fuoco resta marcato. */
+  --field-line: light-dark(#89c2b8, #2f6b62);
   --bord: light-dark(#768a95, #647c8e);
   /* Colori caldi: solo per avvisi, rischi e scenario peggiore */
   --warn: light-dark(#c2571a, #e8935a);
@@ -231,7 +234,10 @@ nav i.ok {
 aside {
   position: sticky;
   top: 16px;
-  background: var(--soft);
+  /* Le tinte della testata, con la stessa luce in alto a sinistra. */
+  background:
+    radial-gradient(90% 40% at 0% 0%, var(--side-glow), transparent 70%),
+    linear-gradient(165deg, var(--band), var(--band-mid));
   border-radius: 12px;
   padding: 18px;
 }
@@ -250,6 +256,9 @@ aside li,
   border-top: 1px solid var(--line);
   font-size: 15px;
   line-height: 1.45;
+}
+aside li {
+  border-top-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 aside li:first-child {
   border: 0;
@@ -338,7 +347,7 @@ input[aria-invalid="true"] {
   color: var(--bad);
 }
 textarea {
-  min-height: 84px;
+  min-height: 140px;
   resize: vertical;
   field-sizing: content;
 }
@@ -798,7 +807,7 @@ dialog form {
   margin-top: 24px;
 }
 .short {
-  min-height: 60px;
+  min-height: 104px;
 }
 .actions {
   grid-column: 1 / -1;

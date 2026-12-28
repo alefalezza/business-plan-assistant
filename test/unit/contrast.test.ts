@@ -27,15 +27,18 @@ const contrast = (one: string, other: string) => {
 
 const TEXT = 4.5;
 const SHAPE = 3; // bordi, fuoco, linee dei grafici, simboli
+const FIELD = 1.8; // bordo dei campi, più leggero per scelta
 const PAIRS: [minimum: number, colors: string[], backgrounds: string[]][] = [
   [TEXT, ['ink', 'mut', 'bad'], ['bg', 'soft']],
   [TEXT, ['ink'], ['field', 'risk-medium', 'risk-high']],
   [TEXT, ['ok'], ['soft']],
   [TEXT, ['bandink'], ['band', 'band-mid', 'band-end', 'band-glow']],
+  [TEXT, ['ink', 'mut', 'bad'], ['band', 'band-mid', 'side-glow']], // riquadro laterale
   [TEXT, ['accink'], ['acc']],
   [TEXT, ['bg'], ['ink', 'bad']],
   [SHAPE, ['acc'], ['bg', 'soft', 'band', 'band-mid', 'band-end', 'band-glow']],
-  [SHAPE, ['bord', 'field-line'], ['bg', 'soft', 'field']],
+  [SHAPE, ['bord'], ['bg', 'soft', 'field']],
+  [FIELD, ['field-line'], ['bg', 'soft', 'field']],
   [SHAPE, ['warn', 'w', 'b', 'g'], ['bg']],
   [SHAPE, ['logo-b'], ['band']],
 ];

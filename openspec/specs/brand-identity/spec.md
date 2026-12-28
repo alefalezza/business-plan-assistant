@@ -44,7 +44,7 @@ Il sistema SHALL usare per testata, comandi, selezione e fuoco colori derivati d
 - **THEN** usa un colore caldo, che non compare in elementi senza un avviso
 
 ### Requirement: Leggibilità
-Il sistema SHALL mantenere un contrasto di almeno 4,5 a 1 per i testi e di almeno 3 a 1 per bordi dei campi, fuoco e linee dei grafici, in chiaro e in scuro.
+Il sistema SHALL mantenere un contrasto di almeno 4,5 a 1 per i testi, di almeno 3 a 1 per bordi dei pulsanti, fuoco e linee dei grafici e di almeno 1,8 a 1 per i bordi dei campi, in chiaro e in scuro.
 
 #### Scenario: Chiaro e scuro
 - **WHEN** il dispositivo passa dal tema chiaro a quello scuro
