@@ -7,7 +7,11 @@
   --mut: light-dark(#4e6070, #a5b6c2);
   --line: light-dark(#d3dedd, #2c3e4e);
   --soft: light-dark(#eff6f4, #1a2936);
-  --band: light-dark(#dcebe8, #1e2d3d);
+  /* Testata: sfumatura dalla tinta chiara a quella più intensa, con una luce in alto a sinistra. */
+  --band: light-dark(#e6f7f3, #1e2d3d);
+  --band-mid: light-dark(#c2ece2, #1f464b);
+  --band-end: light-dark(#93dccd, #24625a);
+  --band-glow: light-dark(#ffffff, #2b5566);
   --bandink: light-dark(#1e2d3d, #eaf1f3);
   --logo-a: #4b9b8e;
   --logo-b: light-dark(#1e2d3d, #ffffff);
@@ -80,7 +84,9 @@ p {
   padding-inline: max(16px, 3vw);
 }
 .band {
-  background: var(--band);
+  background:
+    radial-gradient(70% 130% at 12% 0%, var(--band-glow), transparent 70%),
+    linear-gradient(115deg, var(--band) 15%, var(--band-mid) 60%, var(--band-end));
   color: var(--bandink);
   padding-block: 16px 26px;
 }
