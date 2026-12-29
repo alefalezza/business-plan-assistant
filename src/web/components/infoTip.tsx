@@ -1,14 +1,13 @@
 /* Un pulsante con un riquadro di testo che compare al passaggio, al fuoco o al tocco. */
-import { type PointerEvent, type ReactNode, type ToggleEvent, useRef } from 'react';
+import { type PointerEvent, type ReactNode, useRef } from 'react';
 import { Icon } from './icons.tsx';
 
 const MARGIN = 8;
 
 /** Sopra il pulsante, per non coprire ciò che spiega; sotto solo se in alto non c'è spazio. */
-const placeTip = (e: ToggleEvent<HTMLElement>) => {
-  const tip = e.currentTarget;
+const placeTip = (tip: HTMLElement) => {
   const button = tip.previousElementSibling;
-  if (e.newState !== 'open' || !button) return;
+  if (!button) return;
   const { left, right, top, bottom } = button.getBoundingClientRect();
   const centered = (left + right - tip.offsetWidth) / 2;
   const maxLeft = document.documentElement.clientWidth - tip.offsetWidth - MARGIN;
@@ -30,7 +29,9 @@ interface TipProps {
 export const Tip = ({ id, label, className, trigger, children }: TipProps) => {
   const tip = useRef<HTMLSpanElement>(null);
   const show = () => {
-    if (!tip.current?.matches(':popover-open')) tip.current?.showPopover();
+    if (!tip.current || tip.current.matches(':popover-open')) return;
+    tip.current.showPopover();
+    placeTip(tip.current); // subito: l'evento «toggle» arriva dopo, e il riquadro si vedrebbe saltare
   };
   const hide = () => tip.current?.hidePopover();
   /** Il dito non «passa sopra»: lì apre il tocco, e si chiude toccando altrove. */
@@ -51,7 +52,7 @@ export const Tip = ({ id, label, className, trigger, children }: TipProps) => {
       >
         {trigger}
       </button>
-      <span className="info-tip" id={id} ref={tip} role="tooltip" popover="auto" onToggle={placeTip}>
+      <span className="info-tip" id={id} ref={tip} role="tooltip" popover="auto">
         <span>{children}</span>
       </span>
     </span>

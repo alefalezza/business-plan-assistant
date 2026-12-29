@@ -304,10 +304,21 @@ test('le icone info spiegano i campi della prova con mouse e tastiera', async ({
 
   await app.setViewportSize({ width: 320, height: 700 });
   for (const one of await icons.all()) {
-    await one.click();
-    const box = await app.locator('.info-tip:popover-open').boundingBox();
-    expect(box && box.x >= 0 && box.x + box.width <= 320 && box.y >= 0).toBe(true);
-    await app.mouse.move(0, 0);
+    // Misurato appena si apre: il riquadro non deve comparire altrove e poi spostarsi.
+    const box = await one.evaluate((button) => {
+      button.scrollIntoView({ block: 'center' });
+      (button as HTMLElement).click();
+      const { x, y, width } = (button.nextElementSibling as Element).getBoundingClientRect();
+      return { x, y, width };
+    });
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    const settled = await app.locator('.info-tip:popover-open').boundingBox();
+    expect(settled?.x).toBeCloseTo(box.x, 0);
+    expect(settled?.y).toBeCloseTo(box.y, 0);
+    await app.keyboard.press('Escape');
   }
 });
 
