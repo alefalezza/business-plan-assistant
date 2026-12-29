@@ -108,6 +108,24 @@ export const ComparisonTable = ({ results }: { results: Results }) => (
 const withUnit = (value: number, { unit }: Lever) =>
   formatSigned(value) + (Math.abs(value) === 1 && unit === ' mesi' ? ' mese' : unit);
 
+export const BREAKING_POINTS_HELP =
+  'Per ogni voce, il primo peggioramento che da solo porta la cassa sotto zero. La barra confronta il tuo worst case con quel punto: se supera la linea, la cassa finisce. Chiediti quanto è plausibile ciascuno.';
+/** Oltre questa quota la barra non si allunga più. */
+const MAX_SHARE = 1.5;
+
+/** Quanto del margine consuma il worst case; la linea segna il punto in cui la cassa finisce. */
+const MarginBar = ({ share, holds }: { share: number; holds: boolean }) => (
+  <div className="bar margin-bar" aria-hidden="true">
+    <u
+      style={{
+        width: `${(Math.max(0, Math.min(share, MAX_SHARE)) / MAX_SHARE) * 100}%`,
+        background: holds ? 'var(--b)' : 'var(--warn)',
+      }}
+    />
+    <s style={{ left: `${100 / MAX_SHARE}%` }} />
+  </div>
+);
+
 /** Punti di rottura, dalla leva con meno margine rispetto al worst case. */
 export const BreakingPointsTable = ({
   plan: { scenarios },
@@ -120,7 +138,15 @@ export const BreakingPointsTable = ({
   const usedShare = ({ lever, value }: (typeof breakingPoints)[number]) =>
     value === null ? -1 : toNumber(scenarios.worst[lever.key]) / value;
   return (
-    <Table headers={['Se cambia solo questo', 'La cassa finisce con', 'Nel tuo worst case', 'Regge?']}>
+    <Table
+      headers={[
+        'Se cambia solo questo',
+        'Margine usato',
+        'La cassa finisce con',
+        'Nel tuo worst case',
+        'Regge?',
+      ]}
+    >
       {breakingPoints
         .toSorted((a, b) => usedShare(b) - usedShare(a))
         .map(({ lever, value }) => {
@@ -131,6 +157,7 @@ export const BreakingPointsTable = ({
               key={lever.key}
               label={lever.name}
               cells={[
+                <MarginBar key="bar" share={usedShare({ lever, value })} holds={!shock || !!holds} />,
                 value === null ? 'non si rompe' : withUnit(value, lever),
                 shock ? withUnit(shock.value, lever) : 'nessuna variazione',
                 shock && (holds ? 'sì' : <span className="neg">no</span>),

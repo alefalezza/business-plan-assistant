@@ -4,6 +4,7 @@ import { examplePlan } from '../../src/shared/content/example.ts';
 import { analyze } from '../../src/shared/domain/analysis.ts';
 import { assessGates, type GateKey } from '../../src/shared/domain/gates.ts';
 import { calculate } from '../../src/shared/domain/model/calculate.ts';
+import { riskReturn, riskReturnText } from '../../src/shared/domain/riskReturn.ts';
 import { applyRules, RULES } from '../../src/shared/domain/rules/index.ts';
 import { assessStopPlan } from '../../src/shared/domain/stopPlan.ts';
 import { newPlan, type Plan } from '../../src/shared/schema/plan.ts';
@@ -89,4 +90,29 @@ test('le scadenze dipendono dalla data passata, non da quella del computer', () 
 
 test('ogni regola ha un identificativo unico', () => {
   assert.equal(new Set(RULES.map((r) => r.id)).size, RULES.length);
+});
+
+test('rischio e guadagno: perdita, utile dei tre anni e limite scelto', () => {
+  const plan = examplePlan();
+  const results = analyze(plan);
+  const [worst, base, best] = riskReturn(plan, results);
+  assert.ok(worst && base && best);
+  assert.equal(base.loss, results.base.peakLoss);
+  assert.equal(
+    Math.round(base.profit),
+    Math.round(results.base.years.reduce((sum, year) => sum + year.netProfit, 0)),
+  );
+  assert.deepEqual([worst.withinLimit, base.withinLimit, best.withinLimit], [false, true, true]);
+  assert.match(
+    riskReturnText(plan, results),
+    /rischi più di quanto guadagni.*Se va male tutto insieme superi/,
+  );
+
+  plan.goals.maxLoss = 1000;
+  assert.match(riskReturnText(plan, analyze(plan)), /già nel caso base/);
+  plan.goals.maxLoss = null;
+  assert.equal(riskReturn(plan, analyze(plan))[0]?.withinLimit, null);
+  assert.match(riskReturnText(plan, analyze(plan)), /Indica nel passo Idea/);
+  for (const line of plan.economics.revenueLines) line.price = 1;
+  assert.match(riskReturnText(plan, analyze(plan)), /non guadagni nulla/);
 });

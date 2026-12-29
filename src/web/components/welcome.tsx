@@ -224,7 +224,7 @@ export const SiteFooter = () => {
     <>
       <footer className="site-footer">
         <div className="wrap">
-          <Logo symbolOnly />
+          <Logo />
           <Button icon="info" className="quiet" ref={opener} onClick={show}>
             Privacy e informazioni
           </Button>

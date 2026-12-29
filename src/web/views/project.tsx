@@ -136,7 +136,9 @@ const Navigation = () => {
     <nav id="nav" aria-label="Passi del piano">
       {STEPS.map(({ key, name }) => (
         <Link key={key} to={stepPath(plan.id, key)} aria-current={key === step ? 'step' : undefined}>
-          {name}
+          {key === step && <Icon name="chevron" className="current" />}
+          <Icon name={key} />
+          <span>{name}</span>
           {key !== 'summary' && <StepStatus step={key} />}
         </Link>
       ))}

@@ -1,6 +1,6 @@
 /* Nome, logo e icone. */
 import { APP_NAME as NAME } from '../../src/shared/appName.ts';
-import { createPlan, expect, test } from './app.ts';
+import { createPlan, EXAMPLE, enter, expect, goTo, test } from './app.ts';
 
 test('dashboard e progetto mostrano logo e nome, letto una volta sola', async ({ app }) => {
   await expect(app).toHaveTitle(NAME);
@@ -51,3 +51,47 @@ test('icona della scheda e icone dell’app si caricano, con il nome nel manifes
   );
   expect(widths).toEqual([144, 192, 512, 512]);
 });
+
+test('il piè di pagina mostra il nome, e nella stampa resta senza le informazioni sulla privacy', async ({
+  app,
+}) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Riepilogo');
+  const footer = app.getByRole('contentinfo');
+  const privacy = footer.getByRole('button', { name: 'Privacy e informazioni' });
+  await expect(footer.getByText(NAME)).toBeVisible();
+  await privacy.click();
+  await expect(app.locator('#welcome')).toBeVisible();
+
+  await app.emulateMedia({ media: 'print' });
+  await expect(footer.getByText(NAME)).toBeVisible();
+  await expect(footer.locator('.logo svg')).toBeVisible();
+  await expect(privacy).toBeHidden();
+  await expect(app.locator('#welcome')).toBeHidden();
+  await expect(app.locator('.document')).toBeVisible();
+});
+
+for (const half of [0, 1])
+  test(`nel PDF il piè di pagina non resta mai da solo, a ogni lunghezza del piano (${half + 1} di 2)`, async ({
+    app,
+  }) => {
+    test.slow(); // genera molti PDF
+    /** Pagine del PDF, contate nel file. */
+    const pages = async () =>
+      (await app.pdf({ format: 'A4' })).toString('latin1').match(/\/Type\s*\/Page\b/g)?.length;
+    await enter(app, EXAMPLE);
+    await goTo(app, 'Riepilogo');
+    const styled = async (content: string) => {
+      const style = await app.addStyleTag({ content });
+      return () => style.evaluate((x) => (x as Element).remove());
+    };
+    // Lo spazio è dentro l'ultimo blocco: un margine in cima al foglio verrebbe ignorato. La fine scende fino in fondo.
+    for (let space = half * 40; space < 960; space += 80) {
+      const removeSpace = await styled(`.closing { padding-top: ${space}px; }`);
+      const withFooter = await pages();
+      const showFooter = await styled('.site-footer { display: none; }');
+      expect(withFooter, `spazio ${space}`).toBe(await pages());
+      await showFooter();
+      await removeSpace();
+    }
+  });

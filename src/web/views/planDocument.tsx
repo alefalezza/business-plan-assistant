@@ -17,9 +17,13 @@ import {
 import { GATE_DECISIONS, named, OFFERING_OPTIONS, type Plan, priority } from '../../shared/schema/plan.ts';
 import { BASIS_NAMES, type Item, labelOf, optionLabel } from '../../shared/schema/sections.ts';
 import { formalityAdvice } from '../components/bootstrapPanels.tsx';
+import { Chart } from '../components/chart.tsx';
 import { Criteria, IssueList, NoNumbers } from '../components/common.tsx';
 import { keyOf } from '../components/keyOf.ts';
+import { HypothesisMatrix, RiskMatrix } from '../components/matrix.tsx';
+import { InBrief, Overview } from '../components/overview.tsx';
 import {
+  BREAKING_POINTS_HELP,
   BreakingPointsTable,
   CHEAPER_NAMES,
   ComparisonTable,
@@ -46,22 +50,27 @@ const Definitions = ({
 const BulletList = <V extends { name: string }>({
   items,
   describe,
+  numbered = false,
 }: {
   items: readonly V[];
   describe: (item: V) => string;
-}) =>
-  named(items).length ? (
-    <ul>
+  /** Con i numeri della matrice che precede l'elenco. */
+  numbered?: boolean;
+}) => {
+  const List = numbered ? 'ol' : 'ul';
+  return named(items).length ? (
+    <List>
       {named(items).map((item) => (
         <li key={keyOf(item)}>
           <b>{item.name}</b>
           {describe(item)}
         </li>
       ))}
-    </ul>
+    </List>
   ) : (
     <p>Da completare.</p>
   );
+};
 const lower = (text: string) => text.toLowerCase();
 /** Unisce frasi facoltative: quelle vuote non lasciano segni. */
 const sentence = (...parts: (string | false)[]) => parts.filter(Boolean).join('');
@@ -175,6 +184,7 @@ export const PlanDocument = () => {
   const { idea, goals, market, economics, scenarios, gates: gateAnswers } = plan;
   const { computable } = results;
   const issues = store.openIssues();
+  const risks = byPriority(named(plan.risks));
   const unconfirmedCount = unconfirmed(plan).length;
   const cheaper = (item: Item<'makeOrBuy'>) =>
     makeOrBuyComparison(plan, item)
@@ -198,6 +208,7 @@ export const PlanDocument = () => {
           ['Richiesta', idea.request],
         ]}
       />
+      <InBrief />
       <h3>Obiettivi e limiti</h3>
       <Definitions
         pairs={[
@@ -275,8 +286,18 @@ export const PlanDocument = () => {
         }
       />
       <h3>Rischi</h3>
+      {risks.length > 0 && (
+        <div className="visual">
+          <p className="note">
+            In verticale l’impatto, in orizzontale la probabilità. I numeri sono quelli dell’elenco qui sotto.
+            Cerchio vuoto: manca la contromisura.
+          </p>
+          <RiskMatrix risks={risks} />
+        </div>
+      )}
       <BulletList
-        items={byPriority(plan.risks)}
+        numbered
+        items={risks}
         describe={(x) =>
           sentence(
             `, peso ${priority(x)} su 25. `,
@@ -290,16 +311,20 @@ export const PlanDocument = () => {
       <h3>Worst, base e best case</h3>
       {computable ? (
         <>
+          <Chart results={results} stopCash={scenarios.stopCash} />
           <ComparisonTable results={results} />
           <p style={{ marginTop: 12, fontSize: 14 }}>
             Variazioni sul caso base, worst e best: {scenarioAdjustments(plan)}.
           </p>
+          <div className="block">
+            <h4>Quanto margine hai sugli imprevisti</h4>
+            <p>{BREAKING_POINTS_HELP}</p>
+            <BreakingPointsTable plan={plan} results={results} />
+          </div>
         </>
       ) : (
         <NoNumbers />
       )}
-      <h3>Punti di rottura</h3>
-      {computable ? <BreakingPointsTable plan={plan} results={results} /> : <NoNumbers />}
       <h3>Quando fermarsi</h3>
       <p>{assessStopPlan(plan, results).text}</p>
       <p>{scenarios.contingencyPlan || 'Piano da completare.'}</p>
@@ -326,7 +351,16 @@ export const PlanDocument = () => {
         }
       />
       <h3>Registro delle ipotesi</h3>
-      <BulletList items={plan.hypotheses} describe={hypotheses} />
+      {named(plan.hypotheses).length > 0 && (
+        <div className="visual">
+          <p className="note">
+            In verticale quanto è decisiva, in orizzontale quanto è solida. I numeri sono quelli dell’elenco
+            qui sotto. Cerchio vuoto: non ancora confermata.
+          </p>
+          <HypothesisMatrix hypotheses={named(plan.hypotheses)} />
+        </div>
+      )}
+      <BulletList numbered items={plan.hypotheses} describe={hypotheses} />
       <h3>Critiche e risposte</h3>
       <BulletList
         items={plan.objections}
@@ -348,6 +382,7 @@ export const PlanDocument = () => {
       ) : (
         <p>Nessun punto aperto.</p>
       )}
+      <Overview />
     </article>
   );
 };

@@ -19,9 +19,9 @@
   /* Comandi principali, fuoco e conteggi */
   --acc: light-dark(#2f7468, #6fc2b4);
   --accink: light-dark(#ffffff, #1e2d3d);
-  --field: light-dark(#ffffff, #16222e);
-  /* Volutamente leggero: sotto 3 a 1. Il fuoco resta marcato. */
-  --field-line: light-dark(#89c2b8, #2f6b62);
+  /* I campi non hanno bordo: li distingue solo questa tinta, un po' più intensa al passaggio. */
+  --field: light-dark(#f4f8f8, #182531);
+  --field-hover: light-dark(#e9f2f1, #1f2f3d);
   --bord: light-dark(#768a95, #647c8e);
   /* Colori caldi: solo per avvisi, rischi e scenario peggiore */
   --warn: light-dark(#c2571a, #e8935a);
@@ -88,7 +88,6 @@ p {
 }
 .wrap {
   width: 100%;
-  max-width: 1240px;
   margin-inline: auto; /* solo ai lati: in colonna, sopra e sotto si spartirebbe lo spazio */
   padding-inline: max(16px, 3vw);
 }
@@ -179,8 +178,8 @@ p {
 }
 .lay {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 270px;
-  gap: 36px;
+  grid-template-columns: 260px minmax(0, 1fr) 280px;
+  gap: clamp(28px, 3vw, 56px);
   padding-block: 32px 72px;
   align-items: start;
 }
@@ -192,11 +191,11 @@ nav {
 }
 nav a {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
   min-height: 44px;
-  padding: 6px 12px;
+  position: relative;
+  padding: 6px 12px 6px 26px; /* a sinistra c'è posto per la freccia del passo aperto */
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
@@ -206,8 +205,18 @@ nav a:hover {
   background: var(--band);
 }
 nav a[aria-current] {
-  background: var(--ink);
-  color: var(--bg);
+  color: var(--acc);
+  font-weight: 600;
+}
+nav .current {
+  position: absolute;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  stroke-width: 2.6;
+}
+nav a span {
+  flex: 1;
 }
 nav i {
   font-style: normal;
@@ -344,10 +353,19 @@ textarea {
   min-height: 44px;
   padding: 9px 11px;
   margin-top: 4px;
-  border: 1px solid var(--field-line);
+  border: 1px solid transparent; /* si vede solo con i colori ad alto contrasto del sistema */
   border-radius: 8px;
   background: var(--field);
   color: var(--ink);
+}
+input:hover,
+select:hover,
+textarea:hover {
+  background: var(--field-hover);
+}
+/* Sui riquadri colorati la tinta si perderebbe. */
+.gate :is(input, select, textarea) {
+  background: var(--bg);
 }
 input[aria-invalid="true"] {
   border-color: var(--bad);
@@ -356,9 +374,59 @@ input[aria-invalid="true"] {
   display: block;
   color: var(--bad);
 }
+/* Icona «info» nell'angolo del campo: il testo dell'etichetta le gira attorno. */
+.with-info {
+  position: relative;
+}
+.with-info > label::before {
+  content: "";
+  float: right;
+  width: 28px;
+  height: 20px;
+}
+.info > button {
+  position: absolute;
+  top: -3px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--acc);
+  cursor: help;
+}
+.info > button:hover {
+  background: var(--band);
+}
+/* Il bordo trasparente unisce icona e riquadro: il mouse può raggiungere il testo senza chiuderlo. */
+.info-tip {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  width: min(340px, calc(100vw - 16px));
+  overflow: visible;
+  background: none;
+}
+.info-tip > span {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 6px 20px #1e2d3d33;
+}
+/* Alta quanto il testo; dove `field-sizing` manca ci pensa AutoTextArea. */
 textarea {
-  min-height: 140px;
-  resize: vertical;
+  display: block;
+  resize: none;
   field-sizing: content;
 }
 .g2 {
@@ -369,6 +437,17 @@ textarea {
 }
 .g2 .full {
   grid-column: 1 / -1;
+}
+/* Su schermi larghi i testi stanno a coppie: righe troppo lunghe si leggono male. */
+@media (min-width: 1500px) {
+  body:not(.chat) .g2 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+  }
+  body:not(.chat) .g2 .full {
+    grid-column: span 2;
+    align-self: start;
+  }
 }
 .item {
   display: grid;
@@ -412,11 +491,19 @@ textarea {
 }
 .cover {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* sei aree: sempre tre per due */
   gap: 2px;
   margin-bottom: 28px;
 }
+/* Sul telefono tre colonne spezzerebbero le parole. */
+@media (max-width: 600px) {
+  .cover {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .cover div {
+  display: flex;
+  flex-direction: column;
   background: var(--band);
   padding: 14px;
   font-size: 14px;
@@ -434,15 +521,85 @@ textarea {
   display: block;
   overflow-wrap: anywhere;
 }
+/* In fondo a destra in ogni riquadro, qualunque sia il numero di voci. */
+.cover .round {
+  margin: auto -4px -4px auto;
+  background: var(--acc);
+  color: var(--accink);
+}
+.cover .round:hover:not(:disabled) {
+  background: linear-gradient(115deg, var(--acc), color-mix(in srgb, var(--acc), var(--ink) 35%));
+}
+.round {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--acc);
+  cursor: pointer;
+}
+.round:hover:not(:disabled) {
+  background: var(--band);
+}
+.round:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.assets {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  border-bottom: 1px solid var(--line);
+}
+.assets li {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.assets h3 {
+  margin: 0;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.assets p {
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.assets .asset-info {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.assets .asset-notes {
+  font-size: 14px;
+  color: var(--mut);
+  white-space: pre-line;
+}
+.asset-dialog {
+  max-width: 640px;
+}
+.asset-dialog .item {
+  border: 0;
+  padding: 0;
+}
+.asset-dialog .foot {
+  margin: 0;
+}
 .mx {
   display: grid;
-  grid-template-columns: 28px repeat(5, minmax(0, 1fr));
   gap: 2px;
-  max-width: 560px;
   font-size: 13px;
 }
 .mx div {
-  min-height: 52px;
+  min-height: clamp(52px, 4.2vw, 84px); /* più alta dove è più larga */
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
@@ -461,14 +618,37 @@ textarea {
 .mx .h {
   background: var(--risk-high);
 }
-.mx b {
+.dot > button {
+  display: block;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 99px;
   background: var(--ink);
   color: var(--bg);
-  border-radius: 99px;
-  min-width: 24px;
-  height: 24px;
-  line-height: 24px;
-  text-align: center;
+  font:
+    700 13px Inter,
+    sans-serif;
+  cursor: help;
+}
+.dot.empty > button {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.dot strong,
+.dot .info-tip > span > span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.dot strong {
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.dot .detail {
+  margin-top: 8px;
+  white-space: pre-line;
 }
 .bars {
   display: grid;
@@ -519,6 +699,7 @@ tr.t td {
 }
 td input {
   min-width: 76px;
+  max-width: 120px;
   margin: 0;
   text-align: right;
 }
@@ -556,6 +737,115 @@ td input {
     13px Inter,
     sans-serif;
 }
+.chart .limit {
+  stroke: var(--mut);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+.leg .limit::before {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--mut);
+}
+.chart .mark {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+/* Barre dentro le tabelle: la linea tratteggiata è il limite. */
+.bar {
+  position: relative;
+}
+.bar u {
+  display: block;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+}
+.bar s {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1.5px dashed var(--mut);
+}
+.margin-bar {
+  min-width: clamp(48px, 8vw, 90px);
+  padding-block: 4px;
+}
+.risk-return .bar {
+  width: 32%;
+  padding-inline: 0;
+}
+.risk-return .loss-bar {
+  border-right: 2px solid var(--bg);
+}
+.risk-return .loss-bar u {
+  margin-left: auto;
+  border-radius: 4px 0 0 4px;
+}
+.risk-return th,
+.risk-return td {
+  white-space: nowrap;
+}
+
+/* Conclusioni del riepilogo */
+.doc h4 {
+  margin: 28px 0 8px;
+  font:
+    600 17px / 1.2 Outfit,
+    Inter,
+    sans-serif;
+}
+.doc .gates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.doc .gates li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--band);
+  font-size: 14px;
+}
+.gates .state {
+  color: var(--bad);
+  font-weight: 600;
+}
+.gates .state.yes {
+  color: var(--ok);
+}
+.gates .steps {
+  display: flex;
+  gap: 2px;
+}
+.gates .steps i {
+  flex: 1;
+  height: 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mut) 35%, transparent);
+}
+.gates .steps .yes {
+  background: var(--ok);
+}
+/* I colori portano significato: vanno stampati anche se il browser toglie gli sfondi. */
+.doc {
+  print-color-adjust: exact;
+}
+.doc .visual {
+  margin-block: 12px 20px;
+}
+.doc .visual .note {
+  margin: 0 0 6px;
+}
+.text-only .visual {
+  display: none;
+}
 .tooltip {
   position: absolute;
   top: 8px;
@@ -576,8 +866,9 @@ td input {
   margin-top: 40px;
 }
 .doc h3 {
-  border-top: 2px solid var(--ink);
-  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  margin-top: 56px;
+  padding-top: 40px;
 }
 .doc dl {
   display: grid;
@@ -657,7 +948,7 @@ dialog form {
 }
 @media (max-width: 1120px) {
   .lay {
-    grid-template-columns: 190px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
   }
   aside {
     grid-column: 2;
@@ -812,9 +1103,6 @@ dialog form {
 .extra {
   margin-top: 24px;
 }
-.short {
-  min-height: 104px;
-}
 .actions {
   grid-column: 1 / -1;
   display: flex;
@@ -968,7 +1256,7 @@ dialog form {
     padding-right: 440px;
   }
   body.chat .lay {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: 28px;
   }
   body.chat aside {
@@ -990,6 +1278,8 @@ dialog form {
   .guided,
   #advisor,
   #toast,
+  #welcome,
+  .site-footer .btn,
   main > :not(.document) {
     display: none !important;
   }
@@ -1000,12 +1290,28 @@ dialog form {
   body.chat {
     padding: 0;
   }
+  #app {
+    display: block;
+    min-height: 0;
+  }
   .scroll {
     overflow: visible;
   }
-  .doc h3 {
+  .doc h3,
+  .doc h4 {
     break-after: avoid;
   }
+  .doc h3 {
+    margin-top: 36px;
+    padding-top: 28px;
+  }
+  .doc :is(th, td) {
+    padding-block: 6px;
+  }
+  .doc .visual,
+  .doc .block,
+  .doc .scroll,
+  .doc .gates,
   .doc li,
   tr {
     break-inside: avoid;
@@ -1392,6 +1698,35 @@ em.ai {
   flex-wrap: wrap;
   gap: 12px 24px;
   align-items: center;
+}
+/* Più discreto che in testata. */
+.site-footer .logo {
+  font-size: 16px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.site-footer .logo svg {
+  height: 30px;
+}
+@media print {
+  .site-footer {
+    margin-top: 16px;
+    break-inside: avoid;
+  }
+  .site-footer .wrap {
+    padding: 0;
+  }
+  /*
+   * Il piè di pagina non deve finire da solo su un foglio, qualunque sia la lunghezza del piano: l'ultimo blocco,
+   * che non si spezza, gli riserva il posto e il margine negativo ce lo porta.
+   */
+  .closing {
+    padding-bottom: 80px;
+  }
+  body:has(.closing) .site-footer {
+    height: 64px;
+    margin-top: -64px;
+  }
 }
 /* Informazioni aperte sotto il piè di pagina. */
 #welcome {

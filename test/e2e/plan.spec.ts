@@ -218,10 +218,13 @@ test('tutti i passi si aprono, e il grafico si legge con la tastiera', async ({ 
   ]) {
     await goTo(app, step);
     await expect(app.locator('nav [aria-current]')).toContainText(step);
+    await expect(app.locator('nav .current')).toHaveCount(1); // la freccia è solo sul passo aperto
+    await expect(app.locator('nav [aria-current] .current')).toBeVisible();
   }
   await app.locator('#chart svg').focus();
   await app.keyboard.press('ArrowRight');
   await expect(app.locator('.tooltip')).toContainText('Mese 1');
+  await expect(app.locator('.tooltip')).toContainText('Ti fermi sotto 17.000');
   await app.locator('#chart svg').blur();
   await expect(app.locator('.tooltip')).toHaveCount(0);
   await app.locator('#chart svg').hover();
@@ -270,4 +273,247 @@ test('gli importi in testata non si sovrappongono, neppure con il consulente ape
     });
     expect(overlaps, `larghezza ${width}`).toBe(false);
   }
+});
+
+test('le icone info spiegano i campi della prova con mouse e tastiera', async ({ app }) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Clienti e mercato');
+  const icons = app.getByRole('button', { name: /^Spiegazione: / });
+  await expect(icons).toHaveCount(8);
+  // L'icona non entra nel nome del campo.
+  await expect(app.getByRole('textbox', { name: 'Costo della prova (€)', exact: true })).toHaveValue('250');
+
+  const icon = app.getByRole('button', { name: 'Spiegazione: Risultato per fermarsi' });
+  const tip = app.locator('#f-market-stopThreshold-info');
+  await expect(tip).toBeHidden();
+  await icon.hover();
+  await expect(tip).toBeVisible();
+  await tip.hover(); // si può raggiungere il testo senza che si chiuda
+  await expect(tip).toBeVisible();
+  await app.mouse.move(0, 0);
+  await expect(tip).toBeHidden();
+
+  await app.locator('#f-market-proceedThreshold').focus();
+  await app.keyboard.press('Tab'); // icona di «proseguire»
+  await app.keyboard.press('Tab'); // campo «fermarsi»
+  await app.keyboard.press('Tab');
+  await expect(icon).toBeFocused();
+  await expect(tip).toBeVisible();
+  await app.keyboard.press('Escape');
+  await expect(tip).toBeHidden();
+
+  await app.setViewportSize({ width: 320, height: 700 });
+  for (const one of await icons.all()) {
+    await one.click();
+    const box = await app.locator('.info-tip:popover-open').boundingBox();
+    expect(box && box.x >= 0 && box.x + box.width <= 320 && box.y >= 0).toBe(true);
+    await app.mouse.move(0, 0);
+  }
+});
+
+test.describe('con il tocco', () => {
+  test.use({ hasTouch: true });
+  test('un tocco apre la spiegazione e uno fuori la chiude', async ({ app }) => {
+    await enter(app, EXAMPLE);
+    await goTo(app, 'Clienti e mercato');
+    const tip = app.locator('#f-market-testUnlocks-info');
+    await app.getByRole('button', { name: 'Spiegazione: Spesa che sblocca' }).tap();
+    await expect(tip).toBeVisible();
+    await app.getByRole('heading', { name: 'Prove raccolte' }).tap();
+    await expect(tip).toBeHidden();
+  });
+});
+
+test('gli asset si aggiungono e si modificano in una finestra; l’elenco è testo', async ({ app }) => {
+  await createPlan(app, 'Prova');
+  await goTo(app, 'Asset');
+  const dialog = app.getByRole('dialog');
+  const name = dialog.getByLabel('Asset', { exact: true });
+  const rows = app.locator('.assets li');
+
+  // Dal riquadro la categoria è già scelta.
+  await app.getByRole('button', { name: 'Aggiungi asset in Capitale' }).click();
+  await expect(name).toBeFocused();
+  await expect(dialog.getByLabel('Categoria')).toHaveValue('capital');
+  await name.fill('   ');
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(dialog).toBeVisible(); // senza un nome non si salva
+  await name.fill('Risparmi');
+  await dialog.getByLabel('Come lo usi, o come lo ottieni').fill('Coprono i primi sei mesi');
+  await dialog.getByRole('button', { name: 'Salva' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Capitale · Disponibile · Importante');
+  await expect(rows).toContainText('Coprono i primi sei mesi');
+  await expect(app.locator('main input, main textarea')).toHaveCount(0);
+
+  // Annullare non cambia nulla, né aggiungendo né modificando.
+  await app.getByRole('button', { name: 'Aggiungi asset', exact: true }).click();
+  await name.fill('Da scartare');
+  await dialog.getByRole('button', { name: 'Annulla' }).click();
+  await app.getByRole('button', { name: 'Modifica Risparmi' }).click();
+  await name.fill('Da scartare');
+  await app.keyboard.press('Escape');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Risparmi');
+
+  await app.getByRole('button', { name: 'Modifica Risparmi' }).click();
+  await expect(name).toHaveValue('Risparmi');
+  await name.fill('Risparmi di famiglia');
+  await dialog.getByLabel('Stato').selectOption('needed');
+  await name.press('Enter');
+  await expect(rows).toContainText('Da ottenere');
+  await expect(app.locator('.cover')).toContainText('Risparmi di famiglia (da ottenere)');
+  await saved(app);
+  await app.reload();
+  await expect(rows).toContainText('Risparmi di famiglia');
+
+  await app.getByRole('button', { name: 'Modifica Risparmi di famiglia' }).click();
+  await dialog.getByRole('button', { name: 'Elimina' }).click();
+  await expect(rows).toHaveCount(0);
+  await app.locator('#toast').getByRole('button', { name: 'Annulla' }).click();
+  await expect(rows).toContainText('Risparmi di famiglia');
+});
+
+for (const native of [true, false])
+  test(`le aree di testo crescono e calano con il testo, ${native ? 'con' : 'senza'} field-sizing`, async ({
+    app,
+  }) => {
+    if (!native) {
+      // Come un browser che non conosce la proprietà.
+      await app.addInitScript(() => {
+        CSS.supports = () => false;
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = new CSSStyleSheet();
+          style.replaceSync('textarea { field-sizing: fixed !important; }');
+          document.adoptedStyleSheets = [style];
+        });
+      });
+      await app.reload();
+    }
+    await createPlan(app, 'Prova');
+    const area = app.getByLabel(/^Problema/);
+    const height = () => area.evaluate((x) => (x as HTMLElement).offsetHeight);
+    const overflow = () => area.evaluate((x) => x.scrollHeight - x.clientHeight);
+    await area.fill('Una riga');
+    const short = await height();
+    await area.fill('Una riga\n'.repeat(12));
+    await expect.poll(height).toBeGreaterThan(short + 200);
+    expect(await overflow()).toBeLessThanOrEqual(1);
+    await area.fill('Una riga');
+    await expect.poll(height).toBe(short);
+    // Più stretta: lo stesso testo occupa più righe e resta tutto visibile.
+    await area.fill('parola '.repeat(60));
+    const wide = await height();
+    await app.setViewportSize({ width: 390, height: 800 });
+    await expect.poll(height).toBeGreaterThan(wide);
+    await expect.poll(overflow).toBeLessThanOrEqual(1);
+  });
+
+test('su uno schermo largo il progetto occupa tutta la larghezza, senza scorrere di lato', async ({
+  app,
+}) => {
+  await enter(app, EXAMPLE);
+  for (const width of [2560, 1920, 1500, 1280, 1000, 390]) {
+    await app.setViewportSize({ width, height: 900 });
+    for (const step of ['Clienti e mercato', 'Worst e best case']) {
+      await goTo(app, step);
+      const { page, layout } = await app.evaluate(() => ({
+        page: document.documentElement.scrollWidth,
+        layout: document.querySelector('.lay')?.getBoundingClientRect().width,
+      }));
+      expect(page, `${step}, ${width}`).toBeLessThanOrEqual(width);
+      expect(layout, `${step}, ${width}`).toBeGreaterThan(width - 20);
+    }
+  }
+});
+
+test('le aree degli asset restano una matrice tre per due', async ({ app }) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Asset');
+  const columns = () =>
+    app.locator('.cover').evaluate((x) => getComputedStyle(x).gridTemplateColumns.split(' ').length);
+  for (const width of [2560, 1920, 1300, 900, 700]) {
+    await app.setViewportSize({ width, height: 900 });
+    expect(await columns(), `larghezza ${width}`).toBe(3);
+  }
+  await app.setViewportSize({ width: 390, height: 800 });
+  expect(await columns()).toBe(2);
+});
+
+test('la matrice dei rischi occupa tutta la larghezza disponibile', async ({ app }) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Rischi');
+  for (const width of [1920, 1300, 390]) {
+    await app.setViewportSize({ width, height: 900 });
+    const [matrix, main] = await Promise.all([
+      app.locator('.mx').boundingBox(),
+      app.locator('#main').boundingBox(),
+    ]);
+    expect(matrix?.width, `larghezza ${width}`).toBeCloseTo(main?.width ?? 0, 0);
+  }
+});
+
+test('nella matrice nome e dettagli di un rischio compaiono in un riquadro', async ({ app }) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Rischi');
+  const dot = app.getByRole('button', { name: 'Rischio 1: Molte disdette dopo i primi due mesi' });
+  const tip = app.locator('.info-tip:popover-open');
+  await dot.hover();
+  await expect(tip).toContainText('Molte disdette dopo i primi due mesi');
+  await expect(tip).toContainText('Mercato · peso 15 su 25');
+  await expect(tip).toContainText('Come lo riduci: Pausa libera e scelta del contenuto');
+  await expect(tip).toContainText('Segnale d’allarme: Più di 3 disdette su 30 in un mese');
+  await app.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+  await app.getByRole('button', { name: /^Rischio 2:/ }).hover();
+  await expect(tip).toContainText('Come lo riduci: da scrivere');
+  await app.mouse.move(0, 0);
+  await app.keyboard.press('Tab'); // la tastiera apre il riquadro come il mouse
+  await dot.focus();
+  await expect(tip).toContainText('Molte disdette');
+});
+
+test('il riepilogo presenta l’idea, poi l’essenziale, e si chiude con verifiche, rischio e guadagno', async ({
+  app,
+}) => {
+  await enter(app, EXAMPLE);
+  await goTo(app, 'Riepilogo');
+  const overview = app.getByRole('region', { name: 'Conclusioni' });
+  await expect(app.locator('#report > :last-child')).toHaveClass('overview'); // dopo aver presentato il piano
+  await expect(overview.locator('.gates li')).toHaveCount(3);
+  await expect(overview.locator('.gates li').first()).toContainText('Superata');
+  await expect(overview.locator('.gates li').nth(1)).toContainText('Non ancora superata');
+  await expect(overview).toContainText('rischi più di quanto guadagni');
+  const row = (name: string) => overview.locator('.risk-return tbody tr').filter({ hasText: name });
+  await expect(row('Worst')).toContainText('oltre il limite');
+  await expect(row('Base')).toContainText('entro il limite');
+  const report = app.locator('#report');
+  expect((await report.locator('h3').allTextContents()).slice(0, 3)).toEqual([
+    'Idea',
+    'In breve',
+    'Obiettivi e limiti',
+  ]);
+  await expect(report).toContainText('Superate 1 su 3. Da completare: I conti reggono? Regge alle critiche?');
+  await expect(report).toContainText('fino a 51.190 € a rischio e 31.629 € di utile in tre anni');
+  await expect(report.locator('.chart')).toContainText(/[Mm]ese 11/);
+  await expect(report).toContainText('Quanto margine hai sugli imprevisti');
+  // I numeri della matrice sono quelli dell'elenco che segue.
+  await expect(
+    app.getByRole('button', { name: 'Rischio 1: Molte disdette dopo i primi due mesi' }),
+  ).toBeVisible();
+  await expect(
+    app.getByRole('button', { name: 'Ipotesi 1: Le famiglie restano abbonate almeno sei mesi' }),
+  ).toBeVisible();
+  for (const width of [1920, 390]) {
+    await app.setViewportSize({ width, height: 900 });
+    expect(await app.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test('un piano vuoto ha comunque un riepilogo, senza grafici', async ({ app }) => {
+  await createPlan(app, 'Vuoto');
+  await goTo(app, 'Riepilogo');
+  await expect(app.getByRole('region', { name: 'Conclusioni' })).toContainText('Compila prezzo e volumi');
+  await expect(app.locator('.document .chart, .document .mx')).toHaveCount(0);
 });

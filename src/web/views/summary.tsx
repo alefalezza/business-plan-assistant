@@ -12,8 +12,12 @@ export const SummaryView = () => {
   const withChat = useRef<HTMLInputElement>(null);
 
   const copyText = async () => {
+    const report = document.getElementById('report');
+    // Di un grafico resterebbero solo numeri sparsi: si nasconde il tempo di leggere il testo.
+    report?.classList.add('text-only');
     // biome-ignore lint/performance/useDomNodeTextContent: innerText conserva gli a capo del documento
-    const text = document.getElementById('report')?.innerText ?? '';
+    const text = report?.innerText ?? '';
+    report?.classList.remove('text-only');
     try {
       await navigator.clipboard.writeText(text);
       toasts.show('Testo copiato.');

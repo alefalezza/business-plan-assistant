@@ -1,9 +1,17 @@
 /* Campi del piano: leggono il valore dal piano aperto e lo riscrivono a ogni modifica. */
-import { type ChangeEvent, type ReactNode, useState } from 'react';
+import {
+  type ChangeEvent,
+  type ComponentProps,
+  type ReactNode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { readPath, writePath } from '../../shared/schema/plan.ts';
 import type { Field, Option } from '../../shared/schema/sections.ts';
 import { readNumber, writeNumber } from '../../shared/typedNumber.ts';
 import { useApp } from '../useApp.tsx';
+import { InfoTip } from './infoTip.tsx';
 
 /** Dove si legge e si scrive un valore. */
 export interface Binding {
@@ -11,10 +19,13 @@ export interface Binding {
   value: unknown;
   write: (value: string | number | null) => void;
   aiProposed?: boolean;
+  required?: boolean;
 }
 interface Appearance {
   label: string;
   help?: string;
+  /** Spiegazione estesa, dietro l'icona «info». */
+  info?: string;
   className?: string;
 }
 type BoundField = Appearance & { binding: Binding };
@@ -39,19 +50,37 @@ export const usePath = (path: string): Binding => {
   };
 };
 
-const Labelled = ({ binding, label, help, className, children }: BoundField & { children: ReactNode }) => (
-  <label className={className} htmlFor={binding.id}>
-    {label}
-    {binding.aiProposed && <AiMark />}
-    {help && <small>{help}</small>}
-    {children}
-  </label>
-);
+const Labelled = ({
+  binding,
+  label,
+  help,
+  info,
+  className,
+  children,
+}: BoundField & { children: ReactNode }) => {
+  const field = (
+    <label className={info ? undefined : className} htmlFor={binding.id}>
+      {label}
+      {binding.aiProposed && <AiMark />}
+      {help && <small>{help}</small>}
+      {children}
+    </label>
+  );
+  if (!info) return field;
+  // L'icona sta fuori dall'etichetta: dentro, entrerebbe nel nome letto per il campo.
+  return (
+    <div className={`with-info ${className ?? ''}`}>
+      {field}
+      <InfoTip id={`${binding.id}-info`} label={label} text={info} />
+    </div>
+  );
+};
 
 type Change = ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>;
 /** Valore e scrittura di un controllo di testo. */
-const control = ({ id, value, write }: Binding) => ({
+const control = ({ id, value, write, required }: Binding) => ({
   id,
+  required,
   value: value == null ? '' : String(value),
   onChange: (e: Change) => write(e.target.value),
 });
@@ -110,9 +139,34 @@ const BoundText = (field: BoundField) => (
     <input {...control(field.binding)} autoComplete="off" />
   </Labelled>
 );
-const BoundTextArea = ({ short = false, ...field }: BoundField & { short?: boolean }) => (
+/** Area di testo alta quanto il contenuto, anche nei browser senza `field-sizing`. */
+const AutoTextArea = (props: ComponentProps<'textarea'>) => {
+  const area = useRef<HTMLTextAreaElement>(null);
+  const { value } = props;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: l'altezza dipende dal testo
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element || CSS.supports('field-sizing', 'content')) return;
+    const adapt = () => {
+      element.style.height = 'auto';
+      element.style.height = `${element.scrollHeight + element.offsetHeight - element.clientHeight}px`;
+    };
+    adapt();
+    // Anche quando cambia la larghezza, o si apre la voce che la contiene.
+    let width = element.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.offsetWidth === width) return;
+      width = element.offsetWidth;
+      adapt();
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [value]);
+  return <textarea {...props} ref={area} />;
+};
+const BoundTextArea = (field: BoundField) => (
   <Labelled {...field}>
-    <textarea {...control(field.binding)} className={short ? 'short' : ''} />
+    <AutoTextArea {...control(field.binding)} />
   </Labelled>
 );
 const BoundNumber = (field: BoundField) => (
@@ -148,7 +202,7 @@ export const SchemaField = ({ field, ...rest }: { field: Field; binding: Binding
     case 'choice':
       return <BoundChoice {...props} options={field.options} />;
     case 'longText':
-      return <BoundTextArea {...props} short />;
+      return <BoundTextArea {...props} />;
     case 'text':
       return <BoundText {...props} />;
   }

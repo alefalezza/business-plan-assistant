@@ -1,5 +1,6 @@
 /* Grafico della cassa nei tre scenari, leggibile con puntatore e tastiera. */
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { Results } from '../../shared/domain/analysis.ts';
 import { SCENARIOS, type ScenarioKey } from '../../shared/domain/levers.ts';
 import { MONTHS } from '../../shared/domain/model/time.ts';
@@ -10,11 +11,19 @@ import { cashScale } from './scale.ts';
 const HEIGHT = 330;
 const MARGINS = { left: 78, right: 16, top: 14, bottom: 30 };
 const MONTH_TICKS = [0, 6, 12, 18, 24, 30, 36];
-const COLORS: Record<ScenarioKey, string> = { worst: 'var(--w)', base: 'var(--b)', best: 'var(--g)' };
+/** Larghezza utile di un foglio A4 con i margini di stampa, in pixel. */
+const PRINT_WIDTH = 670;
+export const COLORS: Record<ScenarioKey, string> = { worst: 'var(--w)', base: 'var(--b)', best: 'var(--g)' };
 
 const clamp = (x: number) => Math.max(0, Math.min(MONTHS, x));
 
-const Plot = ({ results, width }: { results: Results; width: number }) => {
+interface ChartProps {
+  results: Results;
+  /** Cassa sotto la quale la persona ha deciso di fermarsi. */
+  stopCash: number | null;
+}
+
+const Plot = ({ results, stopCash, width }: ChartProps & { width: number }) => {
   const [month, setMonth] = useState<number | null>(null);
   const series = SCENARIOS.map(({ key, name }) => ({
     key,
@@ -22,12 +31,18 @@ const Plot = ({ results, width }: { results: Results; width: number }) => {
     color: COLORS[key],
     values: [results[key].initialCash, ...results[key].months.map((m) => m.cash)],
   }));
-  const { low, high, step, lines } = cashScale(series.flatMap((s) => s.values));
+  const { low, high, step, lines } = cashScale([...series.flatMap((s) => s.values), stopCash ?? 0]);
   const plotWidth = width - MARGINS.left - MARGINS.right;
   const x = (m: number) => MARGINS.left + (plotWidth * m) / MONTHS;
   const y = (v: number) =>
     MARGINS.top + ((HEIGHT - MARGINS.top - MARGINS.bottom) * (high - v)) / (high - low);
   const label = (v: number) => (step >= 1000 ? `${formatDecimal(v / 1000)} mila` : formatInteger(v));
+
+  /** Dove la cassa finisce: una sola volta per scenario, al primo mese sotto zero. */
+  const exhausted = series.flatMap(({ key, color }) => {
+    const at = results[key].firstNegativeMonth;
+    return at === null ? [] : [{ key, color, at }];
+  });
 
   const onPointer = (e: PointerEvent) => {
     const { left } = e.currentTarget.getBoundingClientRect();
@@ -94,6 +109,33 @@ const Plot = ({ results, width }: { results: Results; width: number }) => {
             />
           </g>
         ))}
+        {stopCash !== null && (
+          <line
+            className="limit"
+            x1={MARGINS.left}
+            x2={width - MARGINS.right}
+            y1={y(stopCash)}
+            y2={y(stopCash)}
+          />
+        )}
+        {exhausted.map(({ key, color, at }, i) => {
+          // A sinistra del punto non passano linee; dove lo spazio è poco l'etichetta si accorcia.
+          const space = x(at) - MARGINS.left;
+          const before = space > 65;
+          return (
+            <g key={key}>
+              <circle cx={x(at)} cy={y(0)} r="5" fill="var(--bg)" stroke={color} strokeWidth="2" />
+              <text
+                className="mark"
+                x={x(at) + (before ? -8 : 8)}
+                y={y(0) + 20 + i * 18}
+                textAnchor={before ? 'end' : 'start'}
+              >
+                {space > 145 ? 'Cassa finita, mese' : 'Mese'} {at}
+              </text>
+            </g>
+          );
+        })}
         {month !== null && (
           <line
             x1={x(month)}
@@ -116,13 +158,24 @@ const Plot = ({ results, width }: { results: Results; width: number }) => {
               {s.name} {euro(s.values[month])}
             </span>
           ))}
+          {stopCash !== null && (
+            <>
+              <br />
+              Ti fermi sotto {euro(stopCash)}
+            </>
+          )}
         </div>
       )}
     </>
   );
 };
 
-export const Chart = ({ results }: { results: Results }) => {
+/** Voce della legenda, con il colore del suo scenario. */
+const Legend = ({ color, children }: { color: string; children: ReactNode }) => (
+  <span style={{ '--c': color }}>{children}</span>
+);
+
+export const Chart = ({ results, stopCash }: ChartProps) => {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(640);
   useEffect(() => {
@@ -131,11 +184,28 @@ export const Chart = ({ results }: { results: Results }) => {
       if (measured) setWidth(measured);
     });
     if (container.current) observer.observe(container.current);
-    return () => observer.disconnect();
+    // Sul foglio la larghezza è un'altra: il grafico va ridisegnato prima della stampa, o il testo si rimpicciolisce.
+    const forPrint = () => flushSync(() => setWidth(PRINT_WIDTH));
+    const forScreen = () => setWidth(container.current?.clientWidth || PRINT_WIDTH);
+    addEventListener('beforeprint', forPrint);
+    addEventListener('afterprint', forScreen);
+    return () => {
+      observer.disconnect();
+      removeEventListener('beforeprint', forPrint);
+      removeEventListener('afterprint', forScreen);
+    };
   }, []);
   return (
-    <div className="chart" id="chart" ref={container}>
-      {results.computable ? <Plot results={results} width={width} /> : <NoNumbers />}
+    <div className="visual">
+      <div className="leg">
+        <Legend color={COLORS.worst}>Worst case</Legend>
+        <Legend color={COLORS.base}>Caso base</Legend>
+        <Legend color={COLORS.best}>Best case</Legend>
+        {stopCash !== null && <span className="limit">Ti fermi sotto {euro(stopCash)}</span>}
+      </div>
+      <div className="chart" id="chart" ref={container}>
+        {results.computable ? <Plot results={results} stopCash={stopCash} width={width} /> : <NoNumbers />}
+      </div>
     </div>
   );
 };
