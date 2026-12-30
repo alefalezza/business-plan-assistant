@@ -7,9 +7,9 @@
   --mut: light-dark(#4e6070, #a5b6c2);
   --line: light-dark(#d3dedd, #2c3e4e);
   /* Testata: sfumatura dalla tinta chiara a quella più intensa, con una luce in alto a sinistra. */
-  --band: light-dark(#e6f7f3, #1e2d3d);
-  --band-mid: light-dark(#c2ece2, #1f464b);
-  --band-end: light-dark(#93dccd, #24625a);
+  --band: light-dark(#daf6ea, #1e2d3d);
+  --band-mid: light-dark(#a5ebd0, #18453f);
+  --band-end: light-dark(#68d8b0, #1a614f);
   --band-glow: light-dark(#ffffff, #2b5566);
   /* Nel riquadro laterale il testo è piccolo: in scuro la luce è più tenue. */
   --side-glow: light-dark(#ffffff, #243f50);
