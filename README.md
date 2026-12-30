@@ -82,7 +82,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/web/advisor/providers/` | Collegamento a Claude e ai programmi locali |
 | `src/web/serviceWorker.js`, `src/web/updates.ts` | Uso senza rete e nuove versioni |
 | `src/web/components/logo.tsx`, `src/web/public/` | Logo in testata e icone. I loghi con la scritta sono in `doc/logo/` |
-| `build/` | Passi della build: protezioni della pagina, indirizzo, peso massimo, elenco dei file per l'uso senza rete |
+| `build/` | Passi della build: protezioni della pagina, indirizzo, elenco dei file per l'uso senza rete |
 | `test/unit/` | Conti confrontati con il foglio di calcolo, regole, schema, salvataggio, consulente |
 | `test/e2e/` | Prove nel browser |
 | `test/support/` | Server di soli file e risposte finte dei fornitori di IA |
@@ -140,7 +140,7 @@ Servono Node.js 24 e pnpm, nella versione indicata in `package.json`.
 |---|---|
 | `pnpm start` | Prepara i file e avvia l'app su <http://127.0.0.1:8080> |
 | `pnpm dev` | Come sopra, con aggiornamento immediato e senza uso offline |
-| `pnpm build` | Prepara in `dist/` i file da pubblicare; si ferma se il codice iniziale supera 175 kB compressi |
+| `pnpm build` | Prepara in `dist/` i file da pubblicare |
 | `pnpm test` | Test unitari |
 | `pnpm test:e2e` | Test nel browser, con Chrome installato, anche da Flatpak |
 | `pnpm typecheck` e `pnpm lint` | Controllo dei tipi e dello stile |
