@@ -1,5 +1,5 @@
 /* La pagina: l'indirizzo decide se mostrare la dashboard o un passo di un progetto. */
-import { useEffect, useLayoutEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import { isStep } from '../../shared/steps.ts';
 import { ImportDialog } from '../components/planFiles.tsx';
@@ -8,7 +8,16 @@ import { DASHBOARD_PATH, STEP_ROUTE, stepPath } from '../routes.tsx';
 import { findPlan } from '../state/example.ts';
 import { useApp } from '../useApp.tsx';
 import { Dashboard } from './dashboard.tsx';
-import { Project } from './project.tsx';
+import { ProjectLoadFailure } from './failures.tsx';
+
+// Tutto il progetto è un blocco solo, scaricato dopo la dashboard: tra un passo e l'altro non si aspetta mai.
+const loadProject = () => import('./project.tsx');
+const Project = lazy(() =>
+  loadProject().then(
+    (module) => ({ default: module.Project }),
+    () => ({ default: ProjectLoadFailure }), // resta usabile la dashboard
+  ),
+);
 
 const Toast = () => {
   const { toasts } = useApp();
@@ -65,20 +74,32 @@ const ProjectRoute = () => {
   });
   if (!plan) return <MissingProject />;
   if (!isStep(step)) return <Navigate to={stepPath(plan.id, 'idea')} replace />;
-  return store.plan === plan && <Project key={plan.id} />;
+  return (
+    store.plan === plan && (
+      <Suspense fallback={<p className="wrap lead">Apro il progetto…</p>}>
+        <Project key={plan.id} />
+      </Suspense>
+    )
+  );
 };
 
-export const Page = () => (
-  // I piani cambiano sul posto: un aggiornamento rimandato a più tardi mostrerebbe dati a metà.
-  <HashRouter useTransitions={false}>
-    <UpdateNotice />
-    <Routes>
-      <Route path={DASHBOARD_PATH} element={<Dashboard />} />
-      <Route path={STEP_ROUTE} element={<ProjectRoute />} />
-      <Route path="*" element={<Navigate to={DASHBOARD_PATH} replace />} />
-    </Routes>
-    <SiteFooter />
-    <ImportDialog />
-    <Toast />
-  </HashRouter>
-);
+export const Page = () => {
+  // In anticipo, mentre si guarda la dashboard. Un errore si vede solo aprendo un progetto.
+  useEffect(() => {
+    loadProject().catch(() => undefined);
+  }, []);
+  return (
+    // I piani cambiano sul posto: un aggiornamento rimandato a più tardi mostrerebbe dati a metà.
+    <HashRouter useTransitions={false}>
+      <UpdateNotice />
+      <Routes>
+        <Route path={DASHBOARD_PATH} element={<Dashboard />} />
+        <Route path={STEP_ROUTE} element={<ProjectRoute />} />
+        <Route path="*" element={<Navigate to={DASHBOARD_PATH} replace />} />
+      </Routes>
+      <SiteFooter />
+      <ImportDialog />
+      <Toast />
+    </HashRouter>
+  );
+};

@@ -1,5 +1,7 @@
 /* Ciò che si vede quando una parte dell'interfaccia non riesce a mostrarsi. */
+import { Link } from 'react-router';
 import { downloadAllPlans, savedPlans } from '../importExport.ts';
+import { DASHBOARD_PATH } from '../routes.tsx';
 import { useApp } from '../useApp.tsx';
 
 const ReloadButton = () => (
@@ -17,6 +19,25 @@ export const StepFailure = () => (
     </p>
     <ReloadButton />
   </div>
+);
+
+/** Il codice del progetto non si è scaricato, per esempio perché manca la rete: la dashboard funziona. */
+export const ProjectLoadFailure = () => (
+  <main className="wrap" id="project-failure" style={{ paddingBlock: 40 }}>
+    <div role="alert">
+      <h1>Il progetto non si apre</h1>
+      <p className="lead">
+        Una parte dell’app non si è scaricata. I tuoi dati sono al sicuro in questo browser: controlla la
+        connessione e ricarica la pagina.
+      </p>
+    </div>
+    <div className="chips">
+      <ReloadButton />
+      <Link className="btn" to={DASHBOARD_PATH}>
+        Torna alla dashboard
+      </Link>
+    </div>
+  </main>
 );
 
 export const AdvisorFailure = ({ retry }: { retry: () => void }) => {

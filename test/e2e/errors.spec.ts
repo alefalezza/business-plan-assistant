@@ -1,7 +1,18 @@
 /* Errori provocati nell'interfaccia. Usano `page`: `app` fallisce se la pagina scrive un errore in console. */
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
-import { createPlan, downloadWith, expect, goTo, saved, storedNames, test, toDashboard } from './app.ts';
+import {
+  card,
+  createPlan,
+  downloadWith,
+  EXAMPLE,
+  expect,
+  goTo,
+  saved,
+  storedNames,
+  test,
+  toDashboard,
+} from './app.ts';
 
 /** Da qui in poi disegnare l'elenco che comincia con questa voce provoca un errore. */
 const breakList = (page: Page, first: Record<string, string>) =>
@@ -29,6 +40,23 @@ test('un errore in un passo lascia usabile il resto', async ({ page, address }) 
   await saved(page);
   await toDashboard(page);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('I tuoi progetti');
+});
+
+test('se il codice del progetto non si scarica la dashboard resta usabile, e ricaricando si apre', async ({
+  page,
+  address,
+}) => {
+  const code = '**/assets/project-*.js';
+  await page.route(code, (route) => route.abort());
+  await page.goto(address);
+  await card(page, EXAMPLE).getByRole('button', { name: 'Accedi' }).click();
+  await expect(page.getByRole('alert')).toContainText('Il progetto non si apre');
+  await page.getByRole('link', { name: 'Torna alla dashboard' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('I tuoi progetti');
+  await card(page, EXAMPLE).getByRole('button', { name: 'Accedi' }).click();
+  await page.unroute(code);
+  await page.getByRole('button', { name: 'Ricarica la pagina' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(EXAMPLE);
 });
 
 test('un errore nel consulente lascia modificabile il progetto', async ({ page, address }) => {
