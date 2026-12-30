@@ -73,7 +73,7 @@ Se lo stesso piano è aperto in due schede, l'app se ne accorge e chiede quale c
 | `src/shared/schema/` | Struttura del piano: `sections.ts` definisce campi, tipi, etichette e valori iniziali degli elenchi; `bootstrap.ts` il percorso per chi parte con poco; `plan.ts` il resto |
 | `src/shared/domain/model/` | Calcolo economico a 36 mesi, un file per argomento: gestione, prestito, IVA, imposte, dilazioni |
 | `src/shared/domain/` | Scenari e punti di rottura, regole (`rules/`), verifiche per proseguire (`gates.ts`), soglie |
-| `src/shared/content/` | Suggerimenti pronti, consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
+| `src/shared/content/` | Suggerimenti pronti, spiegazioni per chi non è esperto (`economicsHelp.ts`, `scenariosHelp.ts`), voci di costo tipiche (`economicStarters.ts`), consigli per chi parte con poco con le loro fonti (`bootstrap.ts`, `sources.ts`), esempio inventato |
 | `src/web/` | Interfaccia in React: dashboard e una vista per passo (`views/`), componenti, stato, salvataggio, consulente |
 | `src/web/main.tsx`, `src/web/useApp.tsx` | Avvio, e collegamento tra lo stato e i componenti |
 | `src/web/routes.tsx`, `src/web/views/page.tsx` | Indirizzi: `#/` è la dashboard, `#/piani/<id>/<passo>` un passo di un progetto |
@@ -98,10 +98,11 @@ Piani, salvataggi e conversazione vivono fuori dai componenti, che li leggono co
 
 ### Modifiche frequenti
 
-- **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
+- **Un campo in un elenco**: aggiungilo in `sections.ts` e in `fieldWidths.ts`; se è del piano economico, spiegalo in `economicsHelp.ts`. Modulo, validazione, tipi e istruzioni del consulente si aggiornano da soli.
 - **Un campo fuori dagli elenchi**: aggiungilo in `plan.ts`, poi nella vista del suo passo, per esempio `<NumberField path="goals.maxLoss" label="…" />`.
 - **Un passo**: aggiungilo in `src/shared/steps.ts` e in `VIEWS`, dentro `views/project.tsx`.
 - **Una regola**: aggiungi un elemento in `domain/rules/`, con un `id` che non cambierà più.
+- **Gli insiemi pronti di variazioni** (worst e best case): `domain/variations.ts`; quello iniziale è `SCENARIO_DEFAULTS` in `domain/levers.ts`.
 - **Un consiglio o una fonte**: `content/bootstrap.ts` e `content/sources.ts`. Ogni fonte ha autorevolezza, valore pratico e limiti. Gli incentivi cambiano: ricontrollali e aggiorna la data nel limite della fonte.
 - **Il formato dei dati** è descritto in [doc/formato-dati.md](doc/formato-dati.md), con il suo JSON Schema: dopo una modifica allo schema esegui `pnpm schema`.
 - **Un cambio al formato salvato**, come rinominare un campo: aumenta `PLAN_FORMAT_VERSION` in `schema/planFile.ts` e converti lì le versioni precedenti. Senza, i piani già salvati perdono quel valore.

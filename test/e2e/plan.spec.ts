@@ -16,10 +16,10 @@ test('ciò che scrivi resta dopo aver ricaricato la pagina', async ({ app }) => 
   await app.getByLabel(/^Problema/).fill('Il pane fresco finisce alle dieci.');
   await app.locator('#f-businessType').selectOption('production');
   await goTo(app, 'Piano economico');
-  const price = app.getByLabel('Prezzo senza IVA (€)');
+  const price = app.getByLabel('Prezzo senza IVA (€)', { exact: true });
   await price.pressSequentially('3.50');
   await expect(price).toHaveValue('3.50'); // ridisegnare non tocca un numero a metà
-  await app.getByLabel('Unità nel primo mese di vendita').fill('1000');
+  await app.getByLabel('Unità nel primo mese di vendita', { exact: true }).fill('1000');
   await app.locator('#f-economics-vatRegime').selectOption('monthly');
   await expect(app.locator('#figs')).toContainText('Base, cassa dopo 36 mesi');
   await saved(app);
@@ -38,12 +38,12 @@ test('conti e punti aperti seguono subito la modifica di un campo', async ({ app
   await expect(app.locator('#figs')).toBeEmpty();
   const issues = app.locator('nav [aria-current] i');
   const before = await issues.textContent();
-  await app.getByLabel('Prezzo senza IVA (€)').fill('10');
-  await app.getByLabel('Unità nel primo mese di vendita').fill('100');
+  await app.getByLabel('Prezzo senza IVA (€)', { exact: true }).fill('10');
+  await app.getByLabel('Unità nel primo mese di vendita', { exact: true }).fill('100');
   await expect(app.locator('#figs')).toContainText('Base, cassa dopo 36 mesi');
   await expect(issues).not.toHaveText(before ?? '');
   const figures = await app.locator('#figs').textContent();
-  await app.getByLabel('Prezzo senza IVA (€)').fill('20');
+  await app.getByLabel('Prezzo senza IVA (€)', { exact: true }).fill('20');
   await expect(app.locator('#figs')).not.toHaveText(figures ?? '');
 });
 

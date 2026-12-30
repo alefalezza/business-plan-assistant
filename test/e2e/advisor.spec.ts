@@ -86,7 +86,7 @@ test('le proposte entrano nel piano solo dopo un sì, e si possono annullare', a
 
   await panel.getByRole('button', { name: 'Inserisci tutte (2)' }).click();
   await goTo(app, 'Piano economico');
-  await expect(app.getByLabel('Capitale proprio (€)')).toHaveValue('12500');
+  await expect(app.locator('#f-economics-equity')).toHaveValue('12500');
   await saved(app);
   await app.reload();
   await app.getByRole('button', { name: 'Consulente IA' }).click();

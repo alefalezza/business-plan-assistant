@@ -25,7 +25,7 @@ interface Appearance {
   label: string;
   help?: string;
   /** Spiegazione estesa, dietro l'icona «info». */
-  info?: string;
+  info?: string | undefined;
   className?: string;
 }
 type BoundField = Appearance & { binding: Binding };
@@ -192,7 +192,15 @@ const BoundChoice = ({ options, ...field }: BoundField & { options: readonly Opt
 );
 
 /** Il controllo giusto per un campo descritto nello schema delle sezioni. */
-export const SchemaField = ({ field, ...rest }: { field: Field; binding: Binding; className: string }) => {
+export const SchemaField = ({
+  field,
+  ...rest
+}: {
+  field: Field;
+  binding: Binding;
+  className: string;
+  info?: string | undefined;
+}) => {
   const props = { ...rest, label: field.label };
   switch (field.type) {
     case 'number':

@@ -17,6 +17,8 @@ export const CRITICAL_MARKET_SHARE = 30;
 export const SIGNIFICANT_VAT_CREDIT = 5000;
 /** Mesi di spese fisse e personale che la cassa minima dovrebbe coprire. */
 export const RESERVE_MONTHS = 2;
+/** Parte del margine usata dal worst case oltre la quale basta poco per finire la cassa. */
+export const TIGHT_MARGIN = 2 / 3;
 /** Mesi di vita che i risparmi di casa dovrebbero coprire a chi parte con poco. */
 export const MIN_PERSONAL_RESERVE_MONTHS = 6;
 /** Quanto il prezzo può superare quello dei concorrenti. */

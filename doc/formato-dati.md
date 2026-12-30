@@ -157,7 +157,7 @@ Nessuno di questi casi produce un avviso. Chi genera file da un altro programma 
 | `name` | Prodotto o servizio | testo |
 | `type` | Tipo | `product` Prodotto; `service` Servizio |
 | `price` | Prezzo senza IVA (€) | numero |
-| `variableCost` | Costo variabile unitario (€) | numero |
+| `variableCost` | Costo per unità venduta (€) | numero |
 | `initialUnits` | Unità nel primo mese di vendita | numero |
 | `growth` | Crescita al mese (%) | numero |
 | `maxUnits` | Massimo di unità al mese | numero |
@@ -202,7 +202,7 @@ Nessuno di questi casi produce un avviso. Chi genera file da un altro programma 
 | `name` | Ruolo | testo |
 | `timeShare` | Quota di tempo (1 = pieno) | numero |
 | `grossSalary` | Lordo annuo a tempo pieno (€) | numero |
-| `socialCharges` | Oneri (%) | numero |
+| `socialCharges` | Contributi e oneri (%) | numero |
 | `startMonth` | Dal mese | numero |
 | `monthlyHours` | Ore al mese per clienti e produzione | numero |
 

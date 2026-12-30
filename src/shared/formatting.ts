@@ -9,6 +9,10 @@ export const formatSigned = (x: number) => (x > 0 ? '+' : '') + decimal.format(x
 export const euro = (x: number | null | undefined) =>
   x == null || !Number.isFinite(x) ? 'n.d.' : `${integer.format(Math.abs(x) < 0.5 ? 0 : x)}\u00a0€`;
 
+const cents = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 2, useGrouping: 'always' });
+/** Importo con i centesimi, per prezzi e costi di una singola unità. */
+export const euroCents = (x: number) => `${cents.format(x)}\u00a0€`;
+
 /** Da AAAA-MM-GG a GG/MM/AAAA. */
 export const formatDate = (x: string) => (x ? x.split('-').reverse().join('/') : '');
 

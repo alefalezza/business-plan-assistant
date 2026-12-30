@@ -1,6 +1,6 @@
 /* Schema del piano: struttura, valori iniziali e lettura sicura di dati salvati o importati. */
 import { z } from 'zod';
-import type { LeverKey } from '../domain/levers.ts';
+import { type LeverKey, SCENARIO_DEFAULTS } from '../domain/levers.ts';
 import { bootstrapSchema } from './bootstrap.ts';
 import { proposableField } from './proposableFields.ts';
 import { type Proposal, parseSavedProposal } from './proposals.ts';
@@ -123,7 +123,7 @@ const economicsSchema = object({
   equity: optionalNumber(),
   loan: optionalNumber(),
   /** Prestito: tasso annuo (%), durata in mesi, mesi iniziali di soli interessi. */
-  interestRate: optionalNumber(),
+  interestRate: optionalNumber(6),
   loanMonths: optionalNumber(60),
   interestOnlyMonths: optionalNumber(0),
   /** Peso delle vendite per mese dell'anno; 100 è un mese normale. */
@@ -222,26 +222,8 @@ export const planSchema = object({
     .meta({ maxItems: MAX_MESSAGES }),
   economics: economicsSchema,
   scenarios: object({
-    worst: adjustments({
-      price: -5,
-      volume: -20,
-      growth: -30,
-      variableCosts: 10,
-      fixedCosts: 8,
-      investments: 15,
-      delay: 2,
-      collectionDays: 15,
-    }),
-    best: adjustments({
-      price: 3,
-      volume: 15,
-      growth: 20,
-      variableCosts: -4,
-      fixedCosts: -3,
-      investments: -5,
-      delay: 0,
-      collectionDays: 0,
-    }),
+    worst: adjustments(SCENARIO_DEFAULTS.worst),
+    best: adjustments(SCENARIO_DEFAULTS.best),
     /** Cassa sotto la quale ci si ferma. */
     stopCash: optionalNumber(),
     contingencyPlan: text(),

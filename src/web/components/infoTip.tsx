@@ -1,5 +1,5 @@
 /* Un pulsante con un riquadro di testo che compare al passaggio, al fuoco o al tocco. */
-import { type PointerEvent, type ReactNode, useRef } from 'react';
+import { type PointerEvent, type ReactNode, useId, useRef } from 'react';
 import { Icon } from './icons.tsx';
 
 const MARGIN = 8;
@@ -58,6 +58,13 @@ export const Tip = ({ id, label, className, trigger, children }: TipProps) => {
     </span>
   );
 };
+
+/** Icona «info» dentro una riga di testo o una cella. */
+export const InlineInfo = ({ label, text }: { label: string; text: string }) => (
+  <Tip id={useId()} label={`Spiegazione: ${label}`} className="info inline" trigger={<Icon name="info" />}>
+    {text}
+  </Tip>
+);
 
 /** Icona «info» accanto a un campo. */
 export const InfoTip = ({ id, label, text }: { id: string; label: string; text: string }) => (

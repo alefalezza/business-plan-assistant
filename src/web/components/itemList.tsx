@@ -39,11 +39,20 @@ const SUMMARIES: { [S in Section]: (item: Item<S>) => string } = {
   investments: (x) => `${euro(toNumber(x.amount))}, mese ${toNumber(x.month)}`,
 };
 
+interface Guide {
+  /** Spiegazioni dei campi, dietro l'icona «info». */
+  help?: Readonly<Record<string, string>>;
+  /** Campi da tenere dietro «Altri dettagli». */
+  optional?: readonly string[] | undefined;
+}
+
 const ItemView = <S extends Section>({
   section,
   item,
   index,
-}: {
+  help = {},
+  optional = [],
+}: Guide & {
   section: S;
   item: Item<S>;
   index: number;
@@ -63,6 +72,16 @@ const ItemView = <S extends Section>({
         row[key] = value;
       }),
   });
+  const fields = fieldsOf(section);
+  const show = ([key, field]: (typeof fields)[number]) => (
+    <SchemaField
+      key={key}
+      field={field}
+      binding={bind(key)}
+      className={widths[key] ?? 's6'}
+      info={help[key]}
+    />
+  );
   const remove = () => {
     store.update(plan, () => itemsOf(plan, section).splice(index, 1));
     toasts.show('Voce eliminata.', () =>
@@ -85,9 +104,14 @@ const ItemView = <S extends Section>({
         {item.ai && <AiMark />}
       </summary>
       <div className="item">
-        {fieldsOf(section).map(([key, field]) => (
-          <SchemaField key={key} field={field} binding={bind(key)} className={widths[key] ?? 's6'} />
-        ))}
+        {fields.filter(([key]) => !optional.includes(key)).map(show)}
+        {optional.length > 0 && (
+          // Una proposta dell'IA va controllata per intero: lì non si nasconde nulla.
+          <details className="more s6" open={!!item.ai}>
+            <summary>Altri dettagli, già impostati o facoltativi</summary>
+            <div className="item">{fields.filter(([key]) => optional.includes(key)).map(show)}</div>
+          </details>
+        )}
         <div className="actions">
           {item.ai && (
             <button type="button" className="btn" onClick={() => confirmItem(app, item)}>
@@ -108,7 +132,7 @@ const ItemView = <S extends Section>({
   );
 };
 
-export const ItemList = ({ section }: { section: Section }) => {
+export const ItemList = ({ section, ...guide }: Guide & { section: Section }) => {
   const { store } = useApp();
   const { plan } = store;
   const items = itemsOf(plan, section);
@@ -127,7 +151,9 @@ export const ItemList = ({ section }: { section: Section }) => {
     <>
       <div className="entries">
         {items.length ? (
-          items.map((item, i) => <ItemView key={keyOf(item)} section={section} item={item} index={i} />)
+          items.map((item, i) => (
+            <ItemView key={keyOf(item)} section={section} item={item} index={i} {...guide} />
+          ))
         ) : (
           <p className="lead">Ancora vuoto.</p>
         )}

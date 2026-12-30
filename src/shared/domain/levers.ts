@@ -72,3 +72,27 @@ export const SCENARIOS: readonly { key: ScenarioKey; name: string }[] = [
 ];
 /** Gli scenari con variazioni modificabili: il caso base non ne ha. */
 export const ADJUSTED_SCENARIOS = ['worst', 'best'] as const;
+
+/** Variazioni di un piano nuovo. */
+export const SCENARIO_DEFAULTS: Record<(typeof ADJUSTED_SCENARIOS)[number], Record<LeverKey, number>> = {
+  worst: {
+    price: -5,
+    volume: -20,
+    growth: -30,
+    variableCosts: 10,
+    fixedCosts: 8,
+    investments: 15,
+    delay: 2,
+    collectionDays: 15,
+  },
+  best: {
+    price: 3,
+    volume: 15,
+    growth: 20,
+    variableCosts: -4,
+    fixedCosts: -3,
+    investments: -5,
+    delay: 0,
+    collectionDays: 0,
+  },
+};

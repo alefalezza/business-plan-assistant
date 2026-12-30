@@ -72,7 +72,7 @@ const ACCOUNT_RULES: Rule[] = [
     title: 'Vendi in perdita',
     passed: ({ plan }) => !sellingAtLoss(plan).length,
     advice: ({ plan }) =>
-      `Il prezzo non copre il costo variabile: ${sellingAtLoss(plan)
+      `Il prezzo non copre il costo per unità venduta: ${sellingAtLoss(plan)
         .map((l) => l.name || 'linea senza nome')
         .join(', ')}.`,
   },
@@ -80,7 +80,7 @@ const ACCOUNT_RULES: Rule[] = [
     id: 'variable-cost',
     step: 'economics',
     severity: 'warning',
-    title: 'Costo variabile non indicato',
+    title: 'Costo per unità venduta non indicato',
     passed: ({ plan }) =>
       plan.economics.revenueLines.every((l) => !toNumber(l.price) || l.variableCost !== null),
     advice: 'Se è davvero zero, scrivi 0.',

@@ -5,6 +5,7 @@ import type { RuleOutcome } from '../../shared/domain/rules/index.ts';
 import { euro } from '../../shared/formatting.ts';
 import { ACTIONS } from '../advisor/actions.ts';
 import { useApp } from '../useApp.tsx';
+import { InlineInfo } from './infoTip.tsx';
 
 export const Amount = ({ value }: { value: number }) => (
   <span className={value < -0.5 ? 'neg' : ''}>{euro(value)}</span>
@@ -14,11 +15,17 @@ export const NoNumbers = () => (
   <p className="lead">Compila prezzo e volumi nel piano economico per vedere i risultati.</p>
 );
 
-export const Figures = ({ items }: { items: readonly { label: string; value: ReactNode }[] }) => (
+interface Figure {
+  label: string;
+  value: ReactNode;
+  info?: string;
+}
+export const Figures = ({ items }: { items: readonly Figure[] }) => (
   <div className="figs">
-    {items.map(({ label, value }) => (
+    {items.map(({ label, value, info }) => (
       <div key={label}>
         {label}
+        {info && <InlineInfo label={label} text={info} />}
         <strong>{value}</strong>
       </div>
     ))}
