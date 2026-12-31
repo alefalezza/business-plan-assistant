@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  font:
+    16px / 1.5 system-ui,
+    sans-serif;
+}
+body {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+main {
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+}
+[hidden] {
+  display: none !important;
+}
+h1 {
+  font-size: 1.4rem;
+}
+h2 {
+  font-size: 1.1rem;
+}
+label {
+  display: block;
+  margin: 0.75rem 0;
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 0.4rem;
+}
+button {
+  font: inherit;
+  padding: 0.4rem 0.9rem;
+}
+li {
+  margin-bottom: 0.75rem;
+}
+li > * {
+  display: block;
+}
+li.done strong {
+  text-decoration: line-through;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+#log p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.5rem 0;
+}
+.question {
+  font-weight: 600;
+}
+.tool {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.error {
+  color: light-dark(#a40000, #ff9b9b);
+}

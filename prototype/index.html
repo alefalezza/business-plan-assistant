@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Prova dell'assistente nel browser</title>
+  </head>
+  <body>
+    <h1>Prova dell'assistente nel browser</h1>
+    <main>
+      <section>
+        <h2>Attività</h2>
+        <ul id="tasks"></ul>
+        <details>
+          <summary>Dati inviati a ogni domanda</summary>
+          <pre id="sent"></pre>
+          <p>Si aggiungono la conversazione e le note che il modello legge.</p>
+        </details>
+      </section>
+      <section>
+        <h2>Assistente</h2>
+        <form id="connect">
+          <label>Fornitore <select id="provider"></select></label>
+          <p id="recipient"></p>
+          <label id="key-row">
+            Chiave API (resta in memoria fino alla chiusura della pagina)
+            <input id="key" type="password" autocomplete="off" spellcheck="false" />
+            <a id="keys-page" target="_blank" rel="noopener noreferrer">Crea una chiave</a>
+          </label>
+          <label id="address-row">
+            Indirizzo del programma
+            <input id="address" value="http://localhost:11434" spellcheck="false" />
+          </label>
+          <button type="submit">Collega</button>
+          <button id="login" type="button">Accedi con OpenRouter</button>
+          <p id="status" role="status"></p>
+        </form>
+        <label id="model-row">
+          Modello
+          <input id="model" list="models" autocomplete="off" spellcheck="false" />
+          <datalist id="models"></datalist>
+        </label>
+        <div id="log" aria-live="polite"></div>
+        <form id="ask">
+          <label>Domanda <input id="question" autocomplete="off" /></label>
+          <button type="submit" id="send">Chiedi</button>
+          <button id="stop" type="button">Ferma</button>
+          <button id="clear" type="button">Nuova conversazione</button>
+        </form>
+      </section>
+    </main>
+    <dialog id="confirm">
+      <form method="dialog">
+        <h2>Confermi la modifica?</h2>
+        <p id="confirm-text"></p>
+        <p class="tool" id="confirm-tool"></p>
+        <button type="submit" value="no">Rifiuta</button>
+        <button type="submit" value="yes">Conferma</button>
+      </form>
+    </dialog>
+    <script type="module" src="/page/main.ts"></script>
+  </body>
+</html>
