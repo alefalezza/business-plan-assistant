@@ -25,7 +25,7 @@ Il sistema SHALL permettere di impostare l'indirizzo di pubblicazione con una va
 - **THEN** la pagina dichiara quell'indirizzo e carica i propri file dalla sottocartella
 
 #### Scenario: Indirizzo non valido
-- **WHEN** la build riceve un indirizzo incompleto o senza HTTPS
+- **WHEN** la build riceve un indirizzo incompleto, o senza HTTPS e diverso da un indirizzo locale
 - **THEN** la build si ferma e dice che cosa correggere
 
 ### Requirement: Limiti di rete della pagina

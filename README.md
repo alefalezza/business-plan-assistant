@@ -123,7 +123,7 @@ Il codice è in inglese. Commenti, documentazione, nomi dei test e testi mostrat
 | `lever` | Leva: un numero che gli scenari fanno variare, come prezzo o volume |
 | `shock` | Imprevisto: una sola variazione del worst case, applicata al caso base |
 | `breakingPoint` | Punto di rottura: quanto deve peggiorare una leva per finire la cassa |
-| `stopPlan`, `stopCash` | Piano di uscita e soglia di cassa sotto cui fermarsi |
+| `assessStopPlan`, `stopCash` | Verifica della soglia di cassa sotto cui fermarsi e del piano da seguire |
 | `contingencyPlan` | Che cosa fare se si avvicina il worst case |
 | `equity`, `loan` | Capitale proprio, prestito |
 | `operatingMargin` | Margine operativo lordo (EBITDA) |

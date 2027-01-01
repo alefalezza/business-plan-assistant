@@ -4,7 +4,7 @@ Il 27 dicembre 2026 sono state approvate tutte le scelte proposte. In seguito si
 
 | # | Domanda | Scelta | Se cambia |
 |---|---|---|---|
-| 1 | Eliminiamo del tutto server e Docker? | Sì | `static-pwa` tiene un contenitore che serve i file |
+| 1 | Eliminiamo del tutto server e Docker? | Sì | `static-pwa` pubblica solo file statici: tornare al server richiede un nuovo change |
 | 2 | A quale indirizzo pubblichiamo? | Variabile d'ambiente `PUBLIC_URL`, letta dalla build | Cambiando indirizzo i piani non seguono: si ricaricano dal file |
 | 3 | Claude chiamato dal browser con la chiave della persona? | Sì, ricordata solo a richiesta | `browser-advisor` resta con i soli modelli locali |
 | 4 | Il file scaricato contiene la conversazione con il consulente? | Sì, con la possibilità di escluderla | Una riga in `plan-files` |
